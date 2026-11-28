@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BRISMA Bank: Perbankan Konvensional Berbunga Harian</title>
+  <meta name="description" content="BRISMA Bank menghadirkan tabungan daily compounding BRISKO, deposito BRISTO hingga 7% p.a, giro BRISGO, dan kredit digital BRIKIT.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="./assets/logo-brisma.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip visually-hidden" href="#hero">Lewati ke konten</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand-link" href="./index.html" aria-label="Beranda BRISMA Bank">
+        <img class="brand-mark" src="./assets/logo-brisma.png" width="1024" height="1024" alt="">
+        <span class="wordmark">BRISMA BANK</span>
+      </a>
+
+      <nav aria-label="Navigasi utama">
+        <ul class="nav-links">
+          <li><a href="#hero" aria-current="page">Beranda</a></li>
+          <li><a href="#profil">Profil bank</a></li>
+          <li><a href="#katalog">Katalog produk</a></li>
+        </ul>
+      </nav>
+
+      <a class="nav-app-link" href="./app.html" aria-label="Buka Aplikasi BRISMA" title="Buka Aplikasi BRISMA">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="2" width="12" height="20" rx="2"/>
+          <path d="M12 18h.01"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div id="hero" class="hero-wrap">
+      <section class="hero-stage" aria-labelledby="hero-heading">
+        <div class="hero-backdrop" data-slot="hero" data-alt="Gedung perkantoran kaca modern pada waktu senja">
+          <img src="./assets/photos/munster-lvm-burogebaude-2013-5149-51-1920.jpg" width="1920" height="1280" alt="Gedung perkantoran kaca modern pada waktu senja dengan bias cahaya jalan" fetchpriority="high">
+        </div>
+
+        <div class="container">
+          <div class="hero-content">
+            <h1 id="hero-heading">Perbankan konvensional berbunga setiap hari</h1>
+            <p class="hero-lead">Tabungan cair harian 3,5% p.a, deposito 7% p.a, dan giro usaha.</p>
+            <div class="hero-actions">
+              <a class="btn" href="#katalog">Jelajahi produk</a>
+              <a class="btn btn--quiet" href="#profil">Profil bank</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="container rate-dock">
+        <div class="rate-strip" aria-label="Ringkasan produk utama BRISMA Bank">
+          <a class="rate-cell" href="./produk.html?p=brisko">
+            <span class="rate-cell__name">BRISKO Tabungan</span>
+            <span class="rate-cell__val">2,5% hingga 3,5% p.a</span>
+            <span class="rate-cell__note">Bunga cair harian otomatis</span>
+          </a>
+          <a class="rate-cell" href="./produk.html?p=bristo">
+            <span class="rate-cell__name">BRISTO Deposito</span>
+            <span class="rate-cell__val">5,5% hingga 7,0% p.a</span>
+            <span class="rate-cell__note">Setoran awal mulai Rp 1.000.000</span>
+          </a>
+          <a class="rate-cell" href="./produk.html?p=brisgo">
+            <span class="rate-cell__name">BRISGO Giro</span>
+            <span class="rate-cell__val">Mulai Rp 500.000</span>
+            <span class="rate-cell__note">Rekening perorangan dan usaha</span>
+          </a>
+          <a class="rate-cell" href="./produk.html?p=brikit">
+            <span class="rate-cell__name">BRIKIT Kredit Digital</span>
+            <span class="rate-cell__val">Plafon s.d. Rp 200 jt</span>
+            <span class="rate-cell__note">Pinjaman digital bunga tetap</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <section id="profil" class="section-pad profil-section" aria-labelledby="profil-heading">
+      <div class="container split-grid">
+        <div class="profil-copy">
+          <h2 id="profil-heading">PT Bank BRISMA Tbk</h2>
+          <p>Bank konvensional dengan layanan tatap muka dan bunga cair tiap hari di bawah pengawasan OJK dan LPS.</p>
+
+          <dl class="fact-list">
+            <div class="fact-row">
+              <dt>Visi</dt>
+              <dd>Bank konvensional pilihan dengan imbal hasil harian yang adil.</dd>
+            </div>
+            <div class="fact-row">
+              <dt>Kepatuhan</dt>
+              <dd>Diawasi OJK dan peserta penjaminan LPS.</dd>
+            </div>
+            <div class="fact-row">
+              <dt>Kantor pusat</dt>
+              <dd>Menara BRISMA, Jl. Sudirman Kav. 45, Jakarta.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <figure class="photo-frame" data-slot="profil" data-alt="Interior lobi marmer bertangga ganda yang megah">
+          <img src="./assets/photos/symmetric-view-of-the-staircase-at-the-fullerton-hotel-singa-1920.jpg" width="1920" height="1080" alt="Interior lobi marmer bertangga ganda sebagai representasi layanan perbankan BRISMA Bank" loading="lazy">
+        </figure>
+      </div>
+    </section>
+
+    <section class="burgundy-band" aria-labelledby="figures-heading">
+      <div class="container">
+        <div class="band-header">
+          <h2 id="figures-heading">Mekanisme harian dan kepatuhan</h2>
+          <p>Perhitungan bunga transparan dan pengawasan resmi untuk ketenangan nasabah.</p>
+        </div>
+
+        <div class="figures-grid">
+          <div class="figure-item">
+            <strong>365 hari</strong>
+            <span>Pencairan bunga BRISKO otomatis masuk ke saldo tiap hari</span>
+          </div>
+          <div class="figure-item">
+            <strong>Rp 5 jt</strong>
+            <span>Saldo rata-rata bebas biaya administrasi bulanan BRISKO</span>
+          </div>
+          <div class="figure-item">
+            <strong>1x24 jam</strong>
+            <span>Estimasi verifikasi pengajuan kredit digital BRIKIT</span>
+          </div>
+          <div class="figure-item">
+            <strong>OJK &amp; LPS</strong>
+            <span>Berizin dan diawasi resmi sesuai ketentuan penjaminan</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="katalog" class="section-pad katalog-section" aria-labelledby="katalog-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 id="katalog-heading">Katalog simpanan dan kredit</h2>
+            <p class="section-lead">Pilih produk untuk membuka halaman detail fitur, biaya, persyaratan, dan simulasi.</p>
+          </div>
+
+          <div class="seg" role="group" aria-label="Filter kategori produk">
+            <button type="button" data-filter="all" aria-pressed="true">Semua</button>
+            <button type="button" data-filter="simpanan" aria-pressed="false">Simpanan</button>
+            <button type="button" data-filter="kredit" aria-pressed="false">Kredit digital</button>
+          </div>
+        </div>
+
+        <div class="catalog-grid">
+          <article class="product-card" data-category="simpanan">
+            <figure class="product-card__media" data-slot="card-brisko" data-alt="Tabungan harian dengan koin bertumbuh di dalam toples kaca">
+              <img src="./assets/photos/katalog-brisko.jpg" width="682" height="1024" alt="Ilustrasi tabungan bertumbuh setiap hari untuk Tabungan Harian BRISKO" style="object-position: 50% 60%" loading="lazy">
+            </figure>
+            <div class="product-card__body">
+              <h3>Tabungan Harian BRISKO</h3>
+              <p>Pencairan bunga setiap hari langsung ke saldo melalui sistem daily compounding.</p>
+              <dl class="product-card__specs">
+                <div class="product-card__spec">
+                  <dt>Saldo di bawah Rp 150 jt</dt>
+                  <dd>2,5% p.a</dd>
+                </div>
+                <div class="product-card__spec">
+                  <dt>Saldo Rp 150 jt ke atas</dt>
+                  <dd>3,5% p.a</dd>
+                </div>
+              </dl>
+              <a class="btn btn--outline-ink product-card__action" href="./produk.html?p=brisko">Detail BRISKO</a>
+            </div>
+          </article>
+
+          <article class="product-card" data-category="simpanan">
+            <figure class="product-card__media" data-slot="card-bristo" data-alt="Empat tumpukan koin bertingkat dengan balok persentase naik">
+              <img src="./assets/photos/katalog-bristo.jpg" width="1024" height="576" alt="Tumpukan koin bertingkat dengan persentase imbal hasil meningkat untuk Deposito BRISTO" style="object-position: 50% 50%" loading="lazy">
+            </figure>
+            <div class="product-card__body">
+              <h3>Deposito Berjangka BRISTO</h3>
+              <p>Simpanan berjangka berbunga tetap dengan pilihan tenor 3 hingga 12 bulan.</p>
+              <dl class="product-card__specs">
+                <div class="product-card__spec">
+                  <dt>Setoran awal minimal</dt>
+                  <dd>Rp 1.000.000</dd>
+                </div>
+                <div class="product-card__spec">
+                  <dt>Suku bunga tenor</dt>
+                  <dd>5,5% sampai 7,0% p.a</dd>
+                </div>
+              </dl>
+              <a class="btn btn--outline-ink product-card__action" href="./produk.html?p=bristo">Detail BRISTO</a>
+            </div>
+          </article>
+
+          <article class="product-card" data-category="simpanan">
+            <figure class="product-card__media" data-slot="card-brisgo" data-alt="Tangan menandatangani buku cek dan bilyet giro di meja">
+              <img src="./assets/photos/katalog-brisgo.jpg" width="595" height="336" alt="Penandatanganan buku cek dan bilyet giro untuk Rekening Giro BRISGO" style="object-position: 50% 45%" loading="lazy">
+            </figure>
+            <div class="product-card__body">
+              <h3>Rekening Giro BRISGO</h3>
+              <p>Rekening transaksi bisnis dan perorangan dengan fasilitas Cek dan Bilyet Giro.</p>
+              <dl class="product-card__specs">
+                <div class="product-card__spec">
+                  <dt>Setoran awal perorangan</dt>
+                  <dd>Rp 500.000</dd>
+                </div>
+                <div class="product-card__spec">
+                  <dt>Setoran awal usaha</dt>
+                  <dd>Rp 1.000.000</dd>
+                </div>
+              </dl>
+              <a class="btn btn--outline-ink product-card__action" href="./produk.html?p=brisgo">Detail BRISGO</a>
+            </div>
+          </article>
+
+          <article class="product-card" data-category="kredit">
+            <figure class="product-card__media" data-slot="card-brikit" data-alt="Kalkulator, dokumen pembiayaan, dan kunci di atas meja kerja">
+              <img src="./assets/photos/katalog-brikit.jpg" width="600" height="400" alt="Perencanaan kredit, kalkulator, dan dokumen pembiayaan untuk Kredit Digital BRIKIT" style="object-position: 50% 45%" loading="lazy">
+            </figure>
+            <div class="product-card__body">
+              <h3>Kredit Digital BRIKIT</h3>
+              <p>Pinjaman digital untuk nasabah dan modal kerja dengan cicilan tetap bulanan.</p>
+              <dl class="product-card__specs">
+                <div class="product-card__spec">
+                  <dt>Plafon pinjaman</dt>
+                  <dd>Rp 5 jt hingga Rp 200 jt</dd>
+                </div>
+                <div class="product-card__spec">
+                  <dt>Suku bunga flat</dt>
+                  <dd>Mulai 0,85% per bulan</dd>
+                </div>
+              </dl>
+              <a class="btn btn--outline-ink product-card__action" href="./produk.html?p=brikit">Detail BRIKIT</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-pad compare-section" aria-labelledby="compare-heading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="compare-heading">Perbandingan ringkas produk</h2>
+          <p class="section-lead">Ringkasan parameter utama setiap produk BRISMA Bank.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="bank-table">
+            <thead>
+              <tr>
+                <th scope="col">Produk</th>
+                <th scope="col">Kategori</th>
+                <th scope="col">Setoran awal atau plafon</th>
+                <th scope="col">Suku bunga</th>
+                <th scope="col">Pencairan atau tenor</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Produk">BRISKO</td>
+                <td data-label="Kategori">Tabungan</td>
+                <td class="num" data-label="Setoran awal">Min. Rp 100.000</td>
+                <td class="num" data-label="Suku bunga">2,5% atau 3,5% p.a</td>
+                <td data-label="Pencairan">Cair setiap hari</td>
+              </tr>
+              <tr>
+                <td data-label="Produk">BRISTO</td>
+                <td data-label="Kategori">Deposito</td>
+                <td class="num" data-label="Setoran awal">Min. Rp 1.000.000</td>
+                <td class="num" data-label="Suku bunga">5,5% hingga 7,0% p.a</td>
+                <td data-label="Tenor">3, 6, 9, atau 12 bulan</td>
+              </tr>
+              <tr>
+                <td data-label="Produk">BRISGO</td>
+                <td data-label="Kategori">Giro</td>
+                <td class="num" data-label="Setoran awal">Rp 500 rb atau Rp 1 jt</td>
+                <td class="num" data-label="Jasa giro">0,75% hingga 1,25% p.a</td>
+                <td data-label="Instrumen">Cek dan Bilyet Giro</td>
+              </tr>
+              <tr>
+                <td data-label="Produk">BRIKIT</td>
+                <td data-label="Kategori">Kredit digital</td>
+                <td class="num" data-label="Plafon">Rp 5 jt hingga Rp 200 jt</td>
+                <td class="num" data-label="Bunga flat">Mulai 0,85% per bulan</td>
+                <td data-label="Tenor">6 sampai 36 bulan</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand-link" href="./index.html" aria-label="Beranda BRISMA Bank">
+            <img class="brand-mark" src="./assets/logo-brisma.png" width="1024" height="1024" alt="">
+            <span class="wordmark">BRISMA BANK</span>
+          </a>
+          <p>PT Bank BRISMA Tbk berizin dan diawasi OJK serta merupakan peserta penjaminan LPS.</p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Produk</h3>
+          <ul>
+            <li><a href="./produk.html?p=brisko">BRISKO Tabungan</a></li>
+            <li><a href="./produk.html?p=bristo">BRISTO Deposito</a></li>
+            <li><a href="./produk.html?p=brisgo">BRISGO Giro</a></li>
+            <li><a href="./produk.html?p=brikit">BRIKIT Kredit Digital</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Perusahaan</h3>
+          <ul>
+            <li><a href="#hero">Beranda</a></li>
+            <li><a href="#profil">Profil bank</a></li>
+            <li><a href="#katalog">Katalog produk</a></li>
+            <li><a href="./app.html">Aplikasi Nasabah</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Layanan nasabah</h3>
+          <ul>
+            <li>Menara BRISMA, Jl. Jend. Sudirman Kav. 45</li>
+            <li>Jakarta Selatan 12930</li>
+            <li>Telepon 1500-888</li>
+            <li>halo@brismabank.co.id</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>2026 PT Bank BRISMA Tbk.</span>
+        <span data-credits>Photographs: <a href="https://commons.wikimedia.org/wiki/File:M%C3%BCnster,_LVM,_B%C3%BCrogeb%C3%A4ude_--_2013_--_5149-51.jpg">Dietmar Rabich</a>, <a href="https://commons.wikimedia.org/wiki/File:Symmetric_view_of_the_staircase_at_The_Fullerton_Hotel_Singapore.jpg">Basile Morin</a> (CC BY-SA 4.0, Wikimedia Commons).</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const siteHeader = document.querySelector('.site-header');
+    const navAnchors = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
+    const navSections = navAnchors
+      .map((a) => ({ link: a, target: document.querySelector(a.getAttribute('href')) }))
+      .filter((item) => item.target);
+
+    const setActiveNav = (activeId) => {
+      navAnchors.forEach((a) => {
+        if (a.getAttribute('href') === activeId) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+    };
+
+    let navLockUntil = 0;
+
+    const syncScrollState = () => {
+      if (siteHeader) siteHeader.classList.toggle('is-scrolled', window.scrollY > 36);
+      if (!navSections.length || Date.now() < navLockUntil) return;
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+      if (nearBottom) {
+        setActiveNav('#katalog');
+        return;
+      }
+      let currentId = '#' + navSections[0].target.id;
+      for (const { target } of navSections) {
+        if (target.getBoundingClientRect().top <= 140) {
+          currentId = '#' + target.id;
+        }
+      }
+      setActiveNav(currentId);
+    };
+
+    navAnchors.forEach((a) => {
+      a.addEventListener('click', () => {
+        setActiveNav(a.getAttribute('href'));
+        navLockUntil = Date.now() + 650;
+      });
+    });
+
+    window.addEventListener('scroll', syncScrollState, { passive: true });
+    syncScrollState();
+
+    const filterButtons = document.querySelectorAll('[data-filter]');
+    const productCards = document.querySelectorAll('[data-category]');
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.filter;
+        filterButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        productCards.forEach((card) => {
+          card.hidden = !(val === 'all' || card.dataset.category === val);
+        });
+      });
+    });
+
+    window.hallmarkSlots = (m) => {
+      for (const [k, v] of Object.entries(m)) {
+        const s = document.querySelector(`[data-slot="${k}"]`);
+        if (!s) continue;
+        const im = new Image();
+        im.src = typeof v === 'string' ? v : v.src;
+        im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || '';
+        s.querySelectorAll(':scope > img').forEach((o) => o.remove());
+        s.prepend(im);
+      }
+    };
+    document.querySelectorAll('[data-slot] img').forEach((i) => {
+      if (i.complete && !i.naturalWidth) i.remove();
+      else i.addEventListener('error', () => i.remove(), { once: true });
+    });
+  </script>
+</body>
+</html>

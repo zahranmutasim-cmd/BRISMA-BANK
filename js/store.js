@@ -1,0 +1,780 @@
+(function (root) {
+/**
+ * Client-side banking simulation store backed by localStorage for BRISMA Bank.
+ * Implements daily compounding (BRISKO), term deposits (BRISTO), giro (BRISGO),
+ * digital loans (BRIKIT), deposits, transfers, bill payments, and ledger queries.
+ */
+
+const STORAGE_KEY = 'brisma_bank_app_v1';
+
+const BRISKO_THRESHOLD = 150_000_000;
+const BRISTO_RATES = { 3: 0.055, 6: 0.06, 9: 0.065, 12: 0.07 };
+const BRIKIT_MONTHLY_RATE = 0.0085;
+const BRIKIT_PROVISI_RATE = 0.01;
+const BRIKIT_ADMIN_FEE = 100_000;
+
+function getBriskoRate(balance) {
+  return balance < BRISKO_THRESHOLD ? 0.025 : 0.035;
+}
+
+function addDaysISO(isoDate, days) {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function makeAccountNumber(prefix, seq) {
+  return `${prefix}-${String(100000 + seq).slice(0, 6)}-${String((seq * 17) % 90 + 10)}`;
+}
+
+function buildSeedState() {
+  const baseDate = '2026-11-28';
+  return {
+    version: 1,
+    authenticated: true,
+    isDemo: true,
+    simDate: baseDate,
+    dayCount: 0,
+    hideBalances: false,
+    nextSeq: 12,
+    customer: {
+      fullName: 'Budi Santoso',
+      email: 'budi.santoso@example.com',
+      phone: '0812-8800-1122',
+      cif: 'CIF-880142',
+      cardNumber: '4829 7700 3190 7865',
+      cardExpiry: '11/30'
+    },
+    accounts: [
+      {
+        id: 'acc-brisko-1',
+        product: 'BRISKO',
+        label: 'Tabungan Harian BRISKO',
+        accountNumber: '110-880142-01',
+        balance: 162_500_000,
+        status: 'Aktif',
+        createdAt: '2026-11-01',
+        dailyInterestTotal: 15_582
+      },
+      {
+        id: 'acc-bristo-1',
+        product: 'BRISTO',
+        label: 'Deposito BRISTO 12 Bulan',
+        accountNumber: '220-880142-01',
+        balance: 25_000_000,
+        tenorMonths: 12,
+        rateAnnual: 0.07,
+        openedAt: '2026-11-01',
+        maturityDate: '2027-11-01',
+        status: 'Aktif'
+      },
+      {
+        id: 'acc-brisgo-1',
+        product: 'BRISGO',
+        label: 'Giro Perorangan BRISGO',
+        accountNumber: '330-880142-01',
+        giroType: 'perorangan',
+        balance: 18_400_000,
+        rateAnnual: 0.0075,
+        status: 'Aktif',
+        createdAt: '2026-11-05'
+      }
+    ],
+    transactions: [
+      {
+        id: 'tx-seed-6',
+        date: '2026-11-28',
+        time: '00:05',
+        type: 'credit',
+        category: 'bunga',
+        accountId: 'acc-brisko-1',
+        product: 'BRISKO',
+        title: 'Bunga Harian BRISKO',
+        method: 'Daily Compounding 3,5% p.a',
+        amount: 15_582,
+        balanceAfter: 162_500_000,
+        status: 'Berhasil'
+      },
+      {
+        id: 'tx-seed-5',
+        date: '2026-11-27',
+        time: '14:22',
+        type: 'debit',
+        category: 'tagihan',
+        accountId: 'acc-brisko-1',
+        product: 'BRISKO',
+        title: 'Tagihan Listrik PLN',
+        method: 'IDPEL 538190024112',
+        amount: 485_000,
+        balanceAfter: 162_484_418,
+        status: 'Berhasil'
+      },
+      {
+        id: 'tx-seed-4',
+        date: '2026-11-25',
+        time: '10:15',
+        type: 'credit',
+        category: 'setor',
+        accountId: 'acc-brisko-1',
+        product: 'BRISKO',
+        title: 'Setoran Tabungan BRISKO',
+        method: 'Virtual Account BCA',
+        amount: 20_000_000,
+        balanceAfter: 162_969_418,
+        status: 'Berhasil'
+      },
+      {
+        id: 'tx-seed-3',
+        date: '2026-11-21',
+        time: '16:40',
+        type: 'debit',
+        category: 'transfer',
+        accountId: 'acc-brisgo-1',
+        product: 'BRISGO',
+        title: 'Transfer ke Mitra Dagang',
+        method: 'BI-FAST Bank Mandiri',
+        amount: 3_600_000,
+        balanceAfter: 18_400_000,
+        status: 'Berhasil'
+      },
+      {
+        id: 'tx-seed-2',
+        date: '2026-11-12',
+        time: '09:30',
+        type: 'credit',
+        category: 'setor',
+        accountId: 'acc-brisgo-1',
+        product: 'BRISGO',
+        title: 'Setoran Awal Giro BRISGO',
+        method: 'Transfer BI-FAST',
+        amount: 22_000_000,
+        balanceAfter: 22_000_000,
+        status: 'Berhasil'
+      },
+      {
+        id: 'tx-seed-1',
+        date: '2026-11-01',
+        time: '09:05',
+        type: 'debit',
+        category: 'produk',
+        accountId: 'acc-brisko-1',
+        product: 'BRISTO',
+        title: 'Penempatan Deposito BRISTO 12 Bln',
+        method: 'Debit Rekening BRISKO',
+        amount: 25_000_000,
+        balanceAfter: 142_969_418,
+        status: 'Berhasil'
+      }
+    ]
+  };
+}
+
+function emptyUnauthState() {
+  return {
+    version: 1,
+    authenticated: false,
+    isDemo: false,
+    simDate: '2026-11-28',
+    dayCount: 0,
+    hideBalances: false,
+    nextSeq: 1,
+    customer: null,
+    accounts: [],
+    transactions: []
+  };
+}
+
+function parseAmount(value, label = 'Nominal') {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) {
+    throw new Error(`${label} harus berupa angka lebih dari Rp 0.`);
+  }
+  return Math.round(num);
+}
+
+/**
+ * Create a banking store instance bound to a Storage-like adapter.
+ * @param {Storage} [storage]
+ */
+function defaultStorage() {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function createStore(storage = defaultStorage()) {
+  let state = load();
+
+  function load() {
+    if (!storage) return emptyUnauthState();
+    try {
+      const raw = storage.getItem(STORAGE_KEY);
+      if (!raw) return emptyUnauthState();
+      const parsed = JSON.parse(raw);
+      if (
+        !parsed ||
+        parsed.version !== 1 ||
+        !Array.isArray(parsed.accounts) ||
+        !Array.isArray(parsed.transactions) ||
+        (parsed.authenticated && (!parsed.customer || typeof parsed.customer.fullName !== 'string'))
+      ) {
+        return emptyUnauthState();
+      }
+      return parsed;
+    } catch {
+      return emptyUnauthState();
+    }
+  }
+
+  function save() {
+    if (!storage) return;
+    storage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function nextId(prefix) {
+    state.nextSeq += 1;
+    return `${prefix}-${state.nextSeq}`;
+  }
+
+  function pushTx(tx) {
+    state.transactions.unshift({
+      id: nextId('tx'),
+      date: state.simDate,
+      time: '10:00',
+      status: 'Berhasil',
+      ...tx
+    });
+  }
+
+  function getAccountOrThrow(id) {
+    const acc = state.accounts.find((a) => a.id === id);
+    if (!acc) throw new Error('Rekening yang dipilih tidak ditemukan.');
+    return acc;
+  }
+
+  function assertLiquidSource(acc) {
+    if (!['BRISKO', 'BRISGO'].includes(acc.product) || acc.status !== 'Aktif') {
+      throw new Error('Sumber dana harus berupa rekening Tabungan BRISKO atau Giro BRISGO yang aktif.');
+    }
+  }
+
+  function getState() {
+    return structuredClone(state);
+  }
+
+  function loginDemo() {
+    state = buildSeedState();
+    save();
+    return getState();
+  }
+
+  function resetDemo() {
+    state = buildSeedState();
+    save();
+    return getState();
+  }
+
+  function logout() {
+    state = emptyUnauthState();
+    save();
+    return getState();
+  }
+
+  function toggleHideBalances() {
+    state.hideBalances = !state.hideBalances;
+    save();
+    return state.hideBalances;
+  }
+
+  function registerCustomer({ fullName, email, phone, initialProduct = 'BRISKO', initialDeposit = 1_000_000, giroType = 'perorangan', bristoTenor = 12 }) {
+    const cleanName = String(fullName || '').trim();
+    if (cleanName.length < 3) throw new Error('Nama lengkap minimal 3 karakter.');
+    const amount = parseAmount(initialDeposit, 'Setoran awal');
+
+    const minMap = {
+      BRISKO: 100_000,
+      BRISTO: 1_000_000,
+      BRISGO: giroType === 'usaha' ? 1_000_000 : 500_000
+    };
+    const minReq = minMap[initialProduct] || 100_000;
+    if (amount < minReq) {
+      throw new Error(`Setoran awal minimal untuk ${initialProduct} adalah Rp ${minReq.toLocaleString('id-ID')}.`);
+    }
+
+    state = {
+      version: 1,
+      authenticated: true,
+      isDemo: false,
+      simDate: '2026-11-28',
+      dayCount: 0,
+      hideBalances: false,
+      nextSeq: 2,
+      customer: {
+        fullName: cleanName,
+        email: String(email || 'nasabah@example.com').trim(),
+        phone: String(phone || '0812-0000-0000').trim(),
+        cif: `CIF-${Math.floor(100000 + Math.random() * 899999)}`,
+        cardNumber: '4829 7700 4410 2026',
+        cardExpiry: '11/30'
+      },
+      accounts: [],
+      transactions: []
+    };
+
+    const acc = {
+      id: nextId('acc'),
+      product: initialProduct,
+      label: initialProduct === 'BRISTO'
+        ? `Deposito BRISTO ${bristoTenor} Bulan`
+        : initialProduct === 'BRISGO'
+          ? `Giro ${giroType === 'usaha' ? 'Usaha' : 'Perorangan'} BRISGO`
+          : 'Tabungan Harian BRISKO',
+      accountNumber: makeAccountNumber(initialProduct === 'BRISKO' ? '110' : initialProduct === 'BRISTO' ? '220' : '330', state.nextSeq),
+      balance: amount,
+      status: 'Aktif',
+      createdAt: state.simDate,
+      ...(initialProduct === 'BRISKO' ? { dailyInterestTotal: 0 } : {}),
+      ...(initialProduct === 'BRISTO' ? { tenorMonths: Number(bristoTenor) || 12, rateAnnual: BRISTO_RATES[Number(bristoTenor) || 12] || 0.07, openedAt: state.simDate, maturityDate: addDaysISO(state.simDate, (Number(bristoTenor) || 12) * 30) } : {}),
+      ...(initialProduct === 'BRISGO' ? { giroType, rateAnnual: giroType === 'usaha' ? 0.0125 : 0.0075 } : {})
+    };
+    state.accounts.push(acc);
+    pushTx({
+      type: 'credit',
+      category: 'setor',
+      accountId: acc.id,
+      product: acc.product,
+      title: `Pembukaan & Setoran Awal ${acc.product}`,
+      method: 'Pendaftaran Nasabah Baru',
+      amount,
+      balanceAfter: amount
+    });
+    save();
+    return getState();
+  }
+
+  function deposit({ accountId, amount, method = 'QRIS', channelDetail = 'QRIS Instan' }) {
+    const val = parseAmount(amount, 'Nominal setoran');
+    if (val < 10_000) throw new Error('Minimal setoran adalah Rp 10.000.');
+    const acc = getAccountOrThrow(accountId);
+    assertLiquidSource(acc);
+
+    acc.balance += val;
+    pushTx({
+      type: 'credit',
+      category: 'setor',
+      accountId: acc.id,
+      product: acc.product,
+      title: `Setoran Dana ${acc.product}`,
+      method: channelDetail || method,
+      amount: val,
+      balanceAfter: acc.balance
+    });
+    save();
+    return getState();
+  }
+
+  function transfer({ fromAccountId, toType = 'external', toAccountId, targetBank, targetAccountNumber, targetName, amount, note = '' }) {
+    const val = parseAmount(amount, 'Nominal transfer');
+    const src = getAccountOrThrow(fromAccountId);
+    assertLiquidSource(src);
+    if (val > src.balance) {
+      throw new Error('Saldo rekening sumber tidak mencukupi untuk transfer ini.');
+    }
+
+    if (toType === 'internal') {
+      const dst = getAccountOrThrow(toAccountId);
+      assertLiquidSource(dst);
+      if (src.id === dst.id) throw new Error('Rekening tujuan tidak boleh sama dengan rekening sumber.');
+      src.balance -= val;
+      dst.balance += val;
+      pushTx({
+        type: 'debit',
+        category: 'transfer',
+        accountId: src.id,
+        product: src.product,
+        title: `Transfer ke ${dst.product} (${dst.accountNumber})`,
+        method: note ? `Pemindahbukuan: ${note}` : 'Pemindahbukuan Internal',
+        amount: val,
+        balanceAfter: src.balance
+      });
+      pushTx({
+        type: 'credit',
+        category: 'transfer',
+        accountId: dst.id,
+        product: dst.product,
+        title: `Terima dari ${src.product} (${src.accountNumber})`,
+        method: 'Pemindahbukuan Internal',
+        amount: val,
+        balanceAfter: dst.balance
+      });
+    } else {
+      const cleanAcc = String(targetAccountNumber || '').trim();
+      const cleanName = String(targetName || '').trim();
+      if (!cleanAcc || !cleanName) throw new Error('Nomor rekening dan nama penerima wajib diisi.');
+      src.balance -= val;
+      pushTx({
+        type: 'debit',
+        category: 'transfer',
+        accountId: src.id,
+        product: src.product,
+        title: `Transfer ke ${cleanName}`,
+        method: `${targetBank || 'Bank Lain'} ${cleanAcc}`,
+        amount: val,
+        balanceAfter: src.balance
+      });
+    }
+    save();
+    return getState();
+  }
+
+  function payBill({ fromAccountId, category, customerRef, amount, brikitAccountId }) {
+    const val = parseAmount(amount, 'Nominal pembayaran');
+    const src = getAccountOrThrow(fromAccountId);
+    assertLiquidSource(src);
+    if (val > src.balance) {
+      throw new Error('Saldo rekening tidak mencukupi untuk membayar tagihan ini.');
+    }
+    const cleanRef = String(customerRef || '').trim();
+    if (!cleanRef) throw new Error('Nomor pelanggan atau referensi wajib diisi.');
+
+    let title = `Pembayaran ${category}`;
+    if (category === 'BRIKIT' && brikitAccountId) {
+      const loan = getAccountOrThrow(brikitAccountId);
+      if (loan.product !== 'BRIKIT' || loan.status !== 'Aktif') {
+        throw new Error('Pinjaman BRIKIT aktif tidak ditemukan.');
+      }
+      if (val !== loan.monthlyInstallment) {
+        throw new Error(`Nominal angsuran BRIKIT harus sesuai cicilan bulanan sebesar Rp ${loan.monthlyInstallment.toLocaleString('id-ID')}.`);
+      }
+      src.balance -= val;
+      loan.remainingInstallments = Math.max(0, loan.remainingInstallments - 1);
+      loan.balance = Math.max(0, loan.balance - loan.monthlyPrincipal);
+      if (loan.remainingInstallments === 0) {
+        loan.balance = 0;
+        loan.status = 'Lunas';
+      }
+      title = `Angsuran Kredit BRIKIT (${loan.accountNumber})`;
+    } else {
+      src.balance -= val;
+      const labels = {
+        PLN: 'Tagihan Listrik PLN',
+        Pulsa: 'Pulsa & Paket Data',
+        Internet: 'Tagihan Internet Wi-Fi',
+        PDAM: 'Tagihan Air PDAM'
+      };
+      title = labels[category] || title;
+    }
+
+    pushTx({
+      type: 'debit',
+      category: 'tagihan',
+      accountId: src.id,
+      product: src.product,
+      title,
+      method: `Ref ${cleanRef}`,
+      amount: val,
+      balanceAfter: src.balance
+    });
+    save();
+    return getState();
+  }
+
+  function openAccount({ product, initialAmount, tenorMonths = 12, giroType = 'perorangan', sourceAccountId }) {
+    const val = parseAmount(initialAmount, 'Nominal pembukaan');
+
+    if (product === 'BRISKO') {
+      if (val < 100_000) throw new Error('Setoran awal minimal BRISKO adalah Rp 100.000.');
+      const src = sourceAccountId ? getAccountOrThrow(sourceAccountId) : null;
+      if (src) {
+        assertLiquidSource(src);
+        if (val > src.balance) throw new Error('Saldo rekening sumber tidak mencukupi.');
+        src.balance -= val;
+        pushTx({
+          type: 'debit',
+          category: 'produk',
+          accountId: src.id,
+          product: src.product,
+          title: 'Setoran Awal Tabungan BRISKO Baru',
+          method: 'Debit Rekening Sumber',
+          amount: val,
+          balanceAfter: src.balance
+        });
+      }
+      const acc = {
+        id: nextId('acc'),
+        product: 'BRISKO',
+        label: 'Tabungan Harian BRISKO',
+        accountNumber: makeAccountNumber('110', state.nextSeq),
+        balance: val,
+        status: 'Aktif',
+        createdAt: state.simDate,
+        dailyInterestTotal: 0
+      };
+      state.accounts.push(acc);
+      pushTx({
+        type: 'credit',
+        category: 'setor',
+        accountId: acc.id,
+        product: 'BRISKO',
+        title: 'Pembukaan Tabungan BRISKO',
+        method: src ? `Dari ${src.accountNumber}` : 'Setoran Awal',
+        amount: val,
+        balanceAfter: val
+      });
+      save();
+      return structuredClone(acc);
+    }
+
+    if (product === 'BRISTO') {
+      if (val < 1_000_000) throw new Error('Setoran awal minimal Deposito BRISTO adalah Rp 1.000.000.');
+      const t = Number(tenorMonths);
+      if (!BRISTO_RATES[t]) throw new Error('Tenor BRISTO harus 3, 6, 9, atau 12 bulan.');
+      const src = getAccountOrThrow(sourceAccountId);
+      assertLiquidSource(src);
+      if (val > src.balance) throw new Error('Saldo rekening sumber tidak mencukupi untuk penempatan deposito.');
+
+      src.balance -= val;
+      const dep = {
+        id: nextId('acc'),
+        product: 'BRISTO',
+        label: `Deposito BRISTO ${t} Bulan`,
+        accountNumber: makeAccountNumber('220', state.nextSeq),
+        balance: val,
+        tenorMonths: t,
+        rateAnnual: BRISTO_RATES[t],
+        openedAt: state.simDate,
+        maturityDate: addDaysISO(state.simDate, t * 30),
+        status: 'Aktif'
+      };
+      state.accounts.push(dep);
+      pushTx({
+        type: 'debit',
+        category: 'produk',
+        accountId: src.id,
+        product: 'BRISTO',
+        title: `Penempatan Deposito BRISTO ${t} Bln`,
+        method: `Debit ${src.accountNumber}`,
+        amount: val,
+        balanceAfter: src.balance
+      });
+      save();
+      return structuredClone(dep);
+    }
+
+    if (product === 'BRISGO') {
+      const minGiro = giroType === 'usaha' ? 1_000_000 : 500_000;
+      if (val < minGiro) {
+        throw new Error(`Setoran awal minimal Giro BRISGO ${giroType} adalah Rp ${minGiro.toLocaleString('id-ID')}.`);
+      }
+      const src = getAccountOrThrow(sourceAccountId);
+      assertLiquidSource(src);
+      if (val > src.balance) throw new Error('Saldo rekening sumber tidak mencukupi untuk pembukaan giro.');
+
+      src.balance -= val;
+      const giro = {
+        id: nextId('acc'),
+        product: 'BRISGO',
+        label: `Giro ${giroType === 'usaha' ? 'Usaha' : 'Perorangan'} BRISGO`,
+        accountNumber: makeAccountNumber('330', state.nextSeq),
+        giroType,
+        balance: val,
+        rateAnnual: giroType === 'usaha' ? 0.0125 : 0.0075,
+        status: 'Aktif',
+        createdAt: state.simDate
+      };
+      state.accounts.push(giro);
+      pushTx({
+        type: 'debit',
+        category: 'produk',
+        accountId: src.id,
+        product: src.product,
+        title: `Setoran Awal Giro BRISGO (${giroType})`,
+        method: `Debit ${src.accountNumber}`,
+        amount: val,
+        balanceAfter: src.balance
+      });
+      pushTx({
+        type: 'credit',
+        category: 'setor',
+        accountId: giro.id,
+        product: 'BRISGO',
+        title: `Pembukaan Giro BRISGO (${giroType})`,
+        method: `Dari ${src.accountNumber}`,
+        amount: val,
+        balanceAfter: val
+      });
+      save();
+      return structuredClone(giro);
+    }
+
+    if (product === 'BRIKIT') {
+      if (val < 5_000_000 || val > 200_000_000) {
+        throw new Error('Plafon kredit digital BRIKIT harus antara Rp 5.000.000 dan Rp 200.000.000.');
+      }
+      const t = Number(tenorMonths);
+      if (![6, 12, 24, 36].includes(t)) throw new Error('Tenor BRIKIT harus 6, 12, 24, atau 36 bulan.');
+      const dst = getAccountOrThrow(sourceAccountId);
+      assertLiquidSource(dst);
+
+      const provisi = Math.round(val * BRIKIT_PROVISI_RATE);
+      const netDisbursement = val - provisi - BRIKIT_ADMIN_FEE;
+      const monthlyPrincipal = Math.round(val / t);
+      const monthlyInstallment = Math.round(val / t + val * BRIKIT_MONTHLY_RATE);
+
+      dst.balance += netDisbursement;
+      const loan = {
+        id: nextId('acc'),
+        product: 'BRIKIT',
+        label: `Kredit Digital BRIKIT ${t} Bulan`,
+        accountNumber: makeAccountNumber('440', state.nextSeq),
+        balance: val,
+        principal: val,
+        tenorMonths: t,
+        remainingInstallments: t,
+        monthlyPrincipal,
+        monthlyInstallment,
+        netDisbursement,
+        status: 'Aktif',
+        createdAt: state.simDate
+      };
+      state.accounts.push(loan);
+      pushTx({
+        type: 'credit',
+        category: 'produk',
+        accountId: dst.id,
+        product: 'BRIKIT',
+        title: `Pencairan Kredit Digital BRIKIT ${t} Bln`,
+        method: `Provisi 1% + Admin Rp 100 rb dipotong`,
+        amount: netDisbursement,
+        balanceAfter: dst.balance
+      });
+      save();
+      return structuredClone(loan);
+    }
+
+    throw new Error('Jenis produk tidak dikenali.');
+  }
+
+  function settleDeposit({ depositAccountId, targetAccountId, mode = 'mature' }) {
+    const dep = getAccountOrThrow(depositAccountId);
+    if (dep.product !== 'BRISTO' || dep.status !== 'Aktif') {
+      throw new Error('Deposito BRISTO aktif tidak ditemukan.');
+    }
+    const dst = getAccountOrThrow(targetAccountId);
+    assertLiquidSource(dst);
+
+    let payout = dep.balance;
+    let label = '';
+    if (mode === 'break') {
+      const penalty = Math.round(dep.balance * 0.005);
+      payout = dep.balance - penalty;
+      label = `Pencairan Awal BRISTO (Penalti 0,5%)`;
+    } else {
+      const gross = dep.balance * dep.rateAnnual * (dep.tenorMonths / 12);
+      const tax = dep.balance > 7_500_000 ? gross * 0.2 : 0;
+      payout = Math.round(dep.balance + gross - tax);
+      label = `Pencairan Jatuh Tempo BRISTO ${dep.tenorMonths} Bln`;
+    }
+
+    dep.status = mode === 'break' ? 'Dicairkan Awal' : 'Jatuh Tempo';
+    dep.balance = 0;
+    dst.balance += payout;
+    pushTx({
+      type: 'credit',
+      category: 'produk',
+      accountId: dst.id,
+      product: 'BRISTO',
+      title: label,
+      method: `Masuk ke ${dst.accountNumber}`,
+      amount: payout,
+      balanceAfter: dst.balance
+    });
+    save();
+    return getState();
+  }
+
+  function simulateDays(days = 1) {
+    const count = Math.min(365, Math.max(1, Math.round(Number(days) || 1)));
+    for (let i = 0; i < count; i++) {
+      state.dayCount += 1;
+      state.simDate = addDaysISO(state.simDate, 1);
+
+      for (const acc of state.accounts) {
+        if (acc.product === 'BRISKO' && acc.status === 'Aktif' && acc.balance > 0) {
+          const rate = getBriskoRate(acc.balance);
+          const interest = acc.balance * (rate / 365);
+          acc.balance += interest;
+          acc.dailyInterestTotal = (acc.dailyInterestTotal || 0) + interest;
+
+          pushTx({
+            type: 'credit',
+            category: 'bunga',
+            accountId: acc.id,
+            product: 'BRISKO',
+            title: 'Bunga Harian BRISKO',
+            method: `Daily Compounding ${(rate * 100).toFixed(1)}% p.a`,
+            amount: interest,
+            balanceAfter: acc.balance
+          });
+        }
+      }
+    }
+    save();
+    return getState();
+  }
+
+  function queryTransactions({ search = '', category = 'all', accountId = 'all', page = 1, pageSize = 8 } = {}) {
+    const q = String(search).trim().toLowerCase();
+    const filtered = state.transactions.filter((tx) => {
+      if (category !== 'all' && tx.category !== category) return false;
+      if (accountId !== 'all' && tx.accountId !== accountId) return false;
+      if (q) {
+        const hay = `${tx.title} ${tx.method} ${tx.product} ${tx.date}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(totalPages, Math.max(1, Number(page) || 1));
+    const start = (safePage - 1) * pageSize;
+    return {
+      items: filtered.slice(start, start + pageSize),
+      total,
+      page: safePage,
+      totalPages
+    };
+  }
+
+  return {
+    getState,
+    loginDemo,
+    resetDemo,
+    logout,
+    toggleHideBalances,
+    registerCustomer,
+    deposit,
+    transfer,
+    payBill,
+    openAccount,
+    settleDeposit,
+    simulateDays,
+    queryTransactions
+  };
+}
+
+const api = {
+  STORAGE_KEY,
+  BRISKO_THRESHOLD,
+  BRISTO_RATES,
+  BRIKIT_MONTHLY_RATE,
+  BRIKIT_PROVISI_RATE,
+  BRIKIT_ADMIN_FEE,
+  getBriskoRate,
+  createStore
+};
+root.BrismaStore = api;
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

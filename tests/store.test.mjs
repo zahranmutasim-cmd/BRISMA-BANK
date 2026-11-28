@@ -1,0 +1,297 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { ICONS, renderIcon } = require('../js/icons.js');
+
+const REQUIRED_ICONS = [
+  'smartphone', 'dashboard', 'wallet', 'deposit', 'transfer',
+  'receipt', 'history', 'globe', 'logout', 'calendar', 'reset',
+  'search', 'plus', 'eye', 'eyeOff', 'card', 'qr', 'bank',
+  'pln', 'wifi', 'pdam', 'phone', 'check', 'clock', 'alert',
+  'chevronLeft', 'chevronRight', 'x'
+];
+
+test('icons registry contains every required Lucide-style SVG icon with consistent stroke', () => {
+  for (const name of REQUIRED_ICONS) {
+    assert.ok(ICONS[name], `Missing icon: ${name}`);
+    const svg = renderIcon(name, 20);
+    assert.match(svg, /^<svg\b/);
+    assert.match(svg, /viewBox="0 0 24 24"/);
+    assert.match(svg, /stroke-width="1\.75"/);
+    assert.match(svg, /aria-hidden="true"/);
+    assert.match(svg, /width="20" height="20"/);
+  }
+});
+
+const { createStore, getBriskoRate, BRISTO_RATES, BRIKIT_MONTHLY_RATE } = require('../js/store.js');
+
+function createMemoryStorage(initial = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k)
+  };
+}
+
+test('store recovers gracefully from corrupted localStorage JSON', () => {
+  const storage = createMemoryStorage({ brisma_bank_app_v1: '{not valid json' });
+  const store = createStore(storage);
+  assert.equal(store.getState().authenticated, false);
+  store.loginDemo();
+  const st = store.getState();
+  assert.equal(st.authenticated, true);
+  assert.ok(st.accounts.length >= 3);
+  assert.ok(st.transactions.length >= 4);
+});
+
+test('BRISKO rate boundary and daily compounding threshold crossing', () => {
+  assert.equal(getBriskoRate(149999999), 0.025);
+  assert.equal(getBriskoRate(150000000), 0.035);
+
+  const storage = createMemoryStorage();
+  const store = createStore(storage);
+  store.registerCustomer({
+    fullName: 'Siti Aminah',
+    email: 'siti@example.com',
+    phone: '08123456789',
+    initialProduct: 'BRISKO',
+    initialDeposit: 140000000
+  });
+
+  const acc = store.getState().accounts.find((a) => a.product === 'BRISKO');
+  store.simulateDays(1);
+  const afterDay1 = store.getState().accounts.find((a) => a.id === acc.id).balance;
+  assert.ok(Math.abs(afterDay1 - (140000000 + 140000000 * (0.025 / 365))) < 0.01);
+
+  store.deposit({
+    accountId: acc.id,
+    amount: 20000000,
+    method: 'QRIS',
+    channelDetail: 'QRIS Instan'
+  });
+  const beforeHighRate = store.getState().accounts.find((a) => a.id === acc.id).balance;
+  assert.ok(beforeHighRate >= 150000000);
+
+  store.simulateDays(1);
+  const afterHighDay = store.getState().accounts.find((a) => a.id === acc.id).balance;
+  assert.ok(Math.abs(afterHighDay - (beforeHighRate + beforeHighRate * (0.035 / 365))) < 0.01);
+});
+
+test('BRISTO opening, maturity tax > 7.5jt, and early break 0.5% penalty', () => {
+  assert.equal(BRISTO_RATES[3], 0.055);
+  assert.equal(BRISTO_RATES[12], 0.07);
+
+  const store = createStore(createMemoryStorage());
+  store.loginDemo();
+  const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
+  const startBal = brisko.balance;
+
+  const dep1 = store.openAccount({
+    product: 'BRISTO',
+    initialAmount: 10000000,
+    tenorMonths: 12,
+    sourceAccountId: brisko.id
+  });
+  assert.equal(store.getState().accounts.find((a) => a.id === brisko.id).balance, startBal - 10000000);
+
+  store.settleDeposit({ depositAccountId: dep1.id, targetAccountId: brisko.id, mode: 'mature' });
+  const expectedNet = 10000000 + (10000000 * 0.07) * 0.8;
+  assert.ok(Math.abs(store.getState().accounts.find((a) => a.id === brisko.id).balance - (startBal - 10000000 + expectedNet)) < 1);
+
+  const dep2 = store.openAccount({
+    product: 'BRISTO',
+    initialAmount: 2000000,
+    tenorMonths: 6,
+    sourceAccountId: brisko.id
+  });
+  const balBeforeBreak = store.getState().accounts.find((a) => a.id === brisko.id).balance;
+  store.settleDeposit({ depositAccountId: dep2.id, targetAccountId: brisko.id, mode: 'break' });
+  const balAfterBreak = store.getState().accounts.find((a) => a.id === brisko.id).balance;
+  assert.equal(Math.round(balAfterBreak - balBeforeBreak), 2000000 - 10000);
+});
+
+test('BRISGO minimums, BRIKIT loan net disbursement, and bill payment', () => {
+  assert.equal(BRIKIT_MONTHLY_RATE, 0.0085);
+  const store = createStore(createMemoryStorage());
+  store.loginDemo();
+  const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
+
+  assert.throws(() => store.openAccount({
+    product: 'BRISGO',
+    giroType: 'usaha',
+    initialAmount: 500000,
+    sourceAccountId: brisko.id
+  }), /minimal/i);
+
+  const loan = store.openAccount({
+    product: 'BRIKIT',
+    initialAmount: 10000000,
+    tenorMonths: 12,
+    sourceAccountId: brisko.id
+  });
+  assert.equal(loan.remainingInstallments, 12);
+  const expectedInstallment = Math.round(10000000 / 12 + 10000000 * 0.0085);
+  assert.equal(loan.monthlyInstallment, expectedInstallment);
+
+  const balBeforePay = store.getState().accounts.find((a) => a.id === brisko.id).balance;
+  store.payBill({
+    fromAccountId: brisko.id,
+    category: 'BRIKIT',
+    customerRef: loan.accountNumber,
+    amount: expectedInstallment,
+    brikitAccountId: loan.id
+  });
+  const balAfterPay = store.getState().accounts.find((a) => a.id === brisko.id).balance;
+  assert.equal(Math.round(balBeforePay - balAfterPay), expectedInstallment);
+  assert.equal(store.getState().accounts.find((a) => a.id === loan.id).remainingInstallments, 11);
+});
+
+test('rejects insufficient balance and invalid amounts without mutating state', () => {
+  const store = createStore(createMemoryStorage());
+  store.loginDemo();
+  const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
+  const beforeBal = brisko.balance;
+  const beforeCount = store.getState().transactions.length;
+
+  assert.throws(() => store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'external',
+    targetBank: 'BCA',
+    targetAccountNumber: '1234567890',
+    targetName: 'Andi',
+    amount: beforeBal + 1000000,
+    note: 'Tes'
+  }), /tidak mencukupi/i);
+
+  assert.throws(() => store.deposit({
+    accountId: brisko.id,
+    amount: -5000,
+    method: 'QRIS'
+  }), /lebih dari/i);
+
+  assert.equal(store.getState().accounts.find((a) => a.id === brisko.id).balance, beforeBal);
+  assert.equal(store.getState().transactions.length, beforeCount);
+});
+
+const { renderPortfolioBar, renderCashflowChart } = require('../js/charts.js');
+
+test('renderPortfolioBar outputs stacked horizontal bar SVG without pie or donut arcs', () => {
+  const html = renderPortfolioBar([
+    { product: 'BRISKO', balance: 150000000, status: 'Aktif' },
+    { product: 'BRISTO', balance: 30000000, status: 'Aktif' },
+    { product: 'BRISGO', balance: 20000000, status: 'Aktif' }
+  ]);
+  assert.match(html, /<svg\b/);
+  assert.doesNotMatch(html, /<circle\b/);
+  assert.match(html, /BRISKO/);
+  assert.match(html, /BRISTO/);
+  assert.match(html, /BRISGO/);
+
+  const emptyHtml = renderPortfolioBar([]);
+  assert.match(emptyHtml, /Belum ada simpanan aktif/);
+});
+
+test('renderCashflowChart outputs zero-baseline grouped bar SVG and handles empty list', () => {
+  const html = renderCashflowChart([
+    { date: '2026-11-25', type: 'credit', amount: 10000000 },
+    { date: '2026-11-25', type: 'debit', amount: 2500000 },
+    { date: '2026-11-28', type: 'credit', amount: 15000 }
+  ]);
+  assert.match(html, /<svg\b/);
+  assert.match(html, /aria-label=/);
+  assert.match(html, /<rect\b/);
+
+  const emptyHtml = renderCashflowChart([]);
+  assert.match(emptyHtml, /Belum ada transaksi/);
+});
+
+test('BRIKIT payBill rejects underpayment and store recovers when authenticated lacks customer', () => {
+  const broken = createMemoryStorage({
+    brisma_bank_app_v1: JSON.stringify({ version: 1, authenticated: true, accounts: [], transactions: [] })
+  });
+  const recovered = createStore(broken);
+  assert.equal(recovered.getState().authenticated, false);
+
+  const store = createStore(createMemoryStorage());
+  store.loginDemo();
+  const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
+  const loan = store.openAccount({
+    product: 'BRIKIT',
+    initialAmount: 12000000,
+    tenorMonths: 12,
+    sourceAccountId: brisko.id
+  });
+
+  assert.throws(() => store.payBill({
+    fromAccountId: brisko.id,
+    category: 'BRIKIT',
+    customerRef: loan.accountNumber,
+    amount: 1000,
+    brikitAccountId: loan.id
+  }), /angsuran/i);
+
+  assert.equal(store.getState().accounts.find((a) => a.id === loan.id).remainingInstallments, 12);
+});
+
+test('renderPortfolioBar uses full bar height without gold data fill', () => {
+  const html = renderPortfolioBar([
+    { product: 'BRISKO', balance: 100000000, status: 'Aktif' },
+    { product: 'BRISTO', balance: 50000000, status: 'Aktif' }
+  ]);
+  assert.match(html, /height="22"/);
+  assert.doesNotMatch(html, /var\(--color-gold\)/);
+});
+
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+test('app.js boots cleanly via classic script globals and renders gate and demo dashboard without ES modules', () => {
+  const appSrc = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const rootEl = { innerHTML: '' };
+  const dummyEl = {
+    innerHTML: '',
+    textContent: '',
+    value: '',
+    hidden: false,
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector: () => dummyEl,
+    querySelectorAll: () => [],
+    setAttribute() {},
+    removeAttribute() {},
+    hasAttribute: () => false,
+    focus() {}
+  };
+  const handlers = {};
+  const btnDemo = { ...dummyEl, addEventListener: (ev, fn) => { handlers.demo = fn; } };
+  const fakeDoc = {
+    getElementById: (id) => (id === 'app-root' ? rootEl : id === 'btn-demo-login' ? btnDemo : dummyEl),
+    querySelectorAll: () => [],
+    querySelector: () => dummyEl
+  };
+  const mem = createMemoryStorage();
+  const ctx = vm.createContext({
+    BrismaIcons: require('../js/icons.js'),
+    BrismaStore: require('../js/store.js'),
+    BrismaCharts: require('../js/charts.js'),
+    window: { localStorage: mem },
+    location: { search: '', href: 'file:///C:/WEBSITE/brisma-bank/app.html' },
+    history: { replaceState() {} },
+    document: fakeDoc,
+    URL,
+    URLSearchParams,
+    FormData: class {},
+    setTimeout,
+    structuredClone
+  });
+  ctx.globalThis = ctx;
+  vm.runInContext(appSrc, ctx);
+  assert.match(rootEl.innerHTML, /Portal Aplikasi Nasabah/);
+  assert.ok(handlers.demo, 'demo login button handler attached');
+  handlers.demo();
+  assert.match(rootEl.innerHTML, /Total Saldo Simpanan/);
+});

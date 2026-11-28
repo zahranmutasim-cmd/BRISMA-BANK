@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi Nasabah BRISMA Bank</title>
+  <meta name="description" content="Portal simulasi perbankan nasabah BRISMA Bank untuk tabungan daily compounding BRISKO, deposito BRISTO, giro BRISGO, dan kredit digital BRIKIT.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="./assets/logo-brisma.png">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <a class="skip visually-hidden" href="#app-content">Lewati ke konten aplikasi</a>
+
+  <div id="app-root"></div>
+  <noscript>
+    <p class="field-help">Aktifkan JavaScript di browser Anda untuk menjalankan simulasi Aplikasi Nasabah BRISMA Bank.</p>
+  </noscript>
+
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="dlg-title">
+    <h2 id="dlg-title">Konfirmasi tindakan</h2>
+    <p id="dlg-desc"></p>
+    <div class="dialog-actions">
+      <button type="button" class="app-btn" id="dlg-cancel">Batal</button>
+      <button type="button" class="app-btn app-btn--primary" id="dlg-ok">Lanjutkan</button>
+    </div>
+  </dialog>
+
+  <script defer src="./js/icons.js"></script>
+  <script defer src="./js/store.js"></script>
+  <script defer src="./js/charts.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>

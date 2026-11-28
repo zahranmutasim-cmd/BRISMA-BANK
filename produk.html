@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Produk: BRISMA Bank</title>
+  <meta name="description" content="Rincian fitur, manfaat, biaya, persyaratan, ketentuan lain, serta kalkulator simulasi produk BRISMA Bank.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="./assets/logo-brisma.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip visually-hidden" href="#detail-main">Lewati ke konten</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand-link" href="./index.html" aria-label="Beranda BRISMA Bank">
+        <img class="brand-mark" src="./assets/logo-brisma.png" width="1024" height="1024" alt="">
+        <span class="wordmark">BRISMA BANK</span>
+      </a>
+
+      <nav aria-label="Navigasi utama">
+        <ul class="nav-links">
+          <li><a href="./index.html#hero">Beranda</a></li>
+          <li><a href="./index.html#profil">Profil bank</a></li>
+          <li><a href="./index.html#katalog" aria-current="page">Katalog produk</a></li>
+        </ul>
+      </nav>
+
+      <a class="nav-app-link" href="./app.html" aria-label="Buka Aplikasi BRISMA" title="Buka Aplikasi BRISMA">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="2" width="12" height="20" rx="2"/>
+          <path d="M12 18h.01"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="detail-main">
+    <section class="detail-banner" aria-labelledby="product-title">
+      <div class="container">
+        <a class="back-link" href="./index.html#katalog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          Kembali ke katalog produk
+        </a>
+
+        <div class="detail-top">
+          <div>
+            <h1 id="product-title">Tabungan BRISKO</h1>
+            <p id="product-sub">Tabungan harian fleksibel dengan pencairan bunga setiap hari langsung ke saldo rekening.</p>
+            <div class="detail-switcher" aria-label="Pilih produk BRISMA Bank">
+              <a class="prod-tab" data-prod="brisko" href="./produk.html?p=brisko" aria-current="page">Tabungan Brisko</a>
+              <a class="prod-tab" data-prod="bristo" href="./produk.html?p=bristo">Deposito Bristo</a>
+              <a class="prod-tab" data-prod="brisgo" href="./produk.html?p=brisgo">Giro Brisgo</a>
+              <a class="prod-tab" data-prod="brikit" href="./produk.html?p=brikit">Kredit Brikit</a>
+            </div>
+          </div>
+
+          <div id="detail-metrics" class="detail-metrics">
+            <div class="detail-metric"><span>Saldo di bawah Rp 150 jt</span><strong>2,5% p.a</strong></div>
+            <div class="detail-metric"><span>Saldo Rp 150 jt ke atas</span><strong>3,5% p.a</strong></div>
+            <div class="detail-metric"><span>Pencairan bunga</span><strong>Setiap hari</strong></div>
+            <div class="detail-metric"><span>Setoran awal minimal</span><strong>Rp 100.000</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="detail-workspace">
+      <div class="container detail-grid">
+        <div>
+          <div class="spec-tabs" role="tablist" aria-label="Spesifikasi produk">
+            <button type="button" role="tab" id="tab-fitur" aria-selected="true" aria-controls="panel-fitur" data-tab="fitur">Detail fitur</button>
+            <button type="button" role="tab" id="tab-manfaat" aria-selected="false" aria-controls="panel-manfaat" data-tab="manfaat" tabindex="-1">Manfaat</button>
+            <button type="button" role="tab" id="tab-biaya" aria-selected="false" aria-controls="panel-biaya" data-tab="biaya" tabindex="-1">Biaya</button>
+            <button type="button" role="tab" id="tab-persyaratan" aria-selected="false" aria-controls="panel-persyaratan" data-tab="persyaratan" tabindex="-1">Persyaratan</button>
+            <button type="button" role="tab" id="tab-ketentuan" aria-selected="false" aria-controls="panel-ketentuan" data-tab="ketentuan" tabindex="-1">Ketentuan lain</button>
+          </div>
+
+          <section id="panel-fitur" class="spec-panel" role="tabpanel" aria-labelledby="tab-fitur">
+            <h2>Detail fitur</h2>
+            <ul id="list-fitur" class="spec-list">
+              <li>Perhitungan dan pencairan bunga dilakukan setiap hari (daily compounding) langsung ke saldo rekening.</li>
+              <li>Saldo di bawah Rp 150.000.000 mendapat 2,5% p.a, sedangkan saldo Rp 150.000.000 ke atas mendapat 3,5% p.a.</li>
+              <li>Setoran awal minimal Rp 100.000 dan dana dapat ditarik kapan saja tanpa terikat jangka waktu.</li>
+              <li>Dilengkapi kartu debit BRISMA untuk jaringan ATM Bersama dan PRIMA.</li>
+            </ul>
+          </section>
+
+          <section id="panel-manfaat" class="spec-panel" role="tabpanel" aria-labelledby="tab-manfaat" hidden>
+            <h2>Manfaat</h2>
+            <ul id="list-manfaat" class="spec-list"></ul>
+          </section>
+
+          <section id="panel-biaya" class="spec-panel" role="tabpanel" aria-labelledby="tab-biaya" hidden>
+            <h2>Biaya</h2>
+            <ul id="list-biaya" class="spec-list"></ul>
+          </section>
+
+          <section id="panel-persyaratan" class="spec-panel" role="tabpanel" aria-labelledby="tab-persyaratan" hidden>
+            <h2>Persyaratan</h2>
+            <ul id="list-persyaratan" class="spec-list"></ul>
+          </section>
+
+          <section id="panel-ketentuan" class="spec-panel" role="tabpanel" aria-labelledby="tab-ketentuan" hidden>
+            <h2>Ketentuan lain</h2>
+            <ul id="list-ketentuan" class="spec-list"></ul>
+          </section>
+        </div>
+
+        <aside class="calc-well" aria-labelledby="calc-heading">
+          <h2 id="calc-heading">Simulasi bunga harian BRISKO</h2>
+          <p id="calc-sub">Hitung estimasi pertambahan saldo dengan pencairan bunga setiap hari.</p>
+          <div id="calc-mount" class="calc-form"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand-link" href="./index.html" aria-label="Beranda BRISMA Bank">
+            <img class="brand-mark" src="./assets/logo-brisma.png" width="1024" height="1024" alt="">
+            <span class="wordmark">BRISMA BANK</span>
+          </a>
+          <p>PT Bank BRISMA Tbk berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK) serta merupakan peserta penjaminan Lembaga Penjamin Simpanan (LPS).</p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Produk</h3>
+          <ul>
+            <li><a href="./produk.html?p=brisko">BRISKO Tabungan</a></li>
+            <li><a href="./produk.html?p=bristo">BRISTO Deposito</a></li>
+            <li><a href="./produk.html?p=brisgo">BRISGO Giro</a></li>
+            <li><a href="./produk.html?p=brikit">BRIKIT Kredit Digital</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Perusahaan</h3>
+          <ul>
+            <li><a href="./index.html#hero">Beranda</a></li>
+            <li><a href="./index.html#profil">Profil bank</a></li>
+            <li><a href="./index.html#katalog">Katalog produk</a></li>
+            <li><a href="./app.html">Aplikasi Nasabah</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Layanan nasabah</h3>
+          <ul>
+            <li>Menara BRISMA, Jl. Jend. Sudirman Kav. 45</li>
+            <li>Jakarta Selatan 12930</li>
+            <li>Telepon 1500-888</li>
+            <li>halo@brismabank.co.id</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>2026 PT Bank BRISMA Tbk.</span>
+        <span>Informasi produk resmi BRISMA Bank.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const siteHeader = document.querySelector('.site-header');
+    const syncHeader = () => {
+      if (siteHeader) siteHeader.classList.toggle('is-scrolled', window.scrollY > 36);
+    };
+    window.addEventListener('scroll', syncHeader, { passive: true });
+    syncHeader();
+
+    const PRODUCTS = {
+      brisko: {
+        title: 'Tabungan BRISKO',
+        sub: 'Tabungan harian fleksibel dengan pencairan bunga setiap hari langsung ke saldo rekening.',
+        metrics: [
+          ['Saldo di bawah Rp 150 jt', '2,5% p.a'],
+          ['Saldo Rp 150 jt ke atas', '3,5% p.a'],
+          ['Pencairan bunga', 'Setiap hari'],
+          ['Setoran awal minimal', 'Rp 100.000']
+        ],
+        specs: {
+          fitur: [
+            'Perhitungan dan pencairan bunga dilakukan setiap hari (daily compounding) langsung ke saldo rekening.',
+            'Saldo di bawah Rp 150.000.000 mendapat 2,5% p.a, sedangkan saldo Rp 150.000.000 ke atas mendapat 3,5% p.a.',
+            'Setoran awal minimal Rp 100.000 dan dana dapat ditarik kapan saja tanpa terikat jangka waktu.',
+            'Dilengkapi kartu debit BRISMA untuk jaringan ATM Bersama dan PRIMA.'
+          ],
+          manfaat: [
+            'Efek bunga berbunga harian menghasilkan pertumbuhan tabungan lebih cepat dibanding tabungan yang cair bulanan.',
+            'Likuiditas penuh sehingga dana tetap bebas digunakan untuk kebutuhan harian maupun dana darurat.',
+            'Riwayat mutasi bunga harian tercatat transparan di rekening.'
+          ],
+          biaya: [
+            'Biaya administrasi bulanan: Rp 10.000 (gratis jika saldo rata-rata Rp 5.000.000 ke atas).',
+            'Saldo mengendap minimal: Rp 50.000.',
+            'Biaya transfer antarbank BI-FAST: Rp 2.500.',
+            'Biaya penutupan rekening: Rp 25.000.'
+          ],
+          persyaratan: [
+            'Warga Negara Indonesia (WNI) berusia minimal 17 tahun.',
+            'Memiliki e-KTP asli yang masih berlaku.',
+            'Melampirkan NPWP bagi nasabah yang memiliki.',
+            'Mengisi formulir pembukaan rekening nasabah.'
+          ],
+          ketentuan: [
+            'Bunga tabungan dikenakan pajak PPh final sebesar 20% untuk total saldo di atas Rp 7.500.000 sesuai ketentuan perpajakan RI.',
+            'Penjaminan simpanan mengikuti batas maksimum saldo dan suku bunga penjaminan LPS yang berlaku.',
+            'Suku bunga dapat berubah sewaktu-waktu sesuai kebijakan bank dengan pemberitahuan resmi.'
+          ]
+        }
+      },
+      bristo: {
+        title: 'Deposito BRISTO',
+        sub: 'Simpanan berjangka dengan suku bunga tetap kompetitif dan pilihan tenor 3 hingga 12 bulan.',
+        metrics: [
+          ['Setoran awal minimal', 'Rp 1.000.000'],
+          ['Tenor 3 dan 6 bulan', '5,5% dan 6,0% p.a'],
+          ['Tenor 9 dan 12 bulan', '6,5% dan 7,0% p.a'],
+          ['Perpanjangan', 'ARO atau Non-ARO']
+        ],
+        specs: {
+          fitur: [
+            'Setoran awal terjangkau mulai dari Rp 1.000.000.',
+            'Pilihan jangka waktu: 3 bulan (5,5% p.a), 6 bulan (6,0% p.a), 9 bulan (6,5% p.a), dan 12 bulan (7,0% p.a).',
+            'Tersedia opsi perpanjangan otomatis (ARO) pokok saja atau pokok beserta bunga.',
+            'Diterbitkan bilyet deposito resmi BRISMA Bank.'
+          ],
+          manfaat: [
+            'Imbal hasil pasti dan tidak terpengaruh fluktuasi suku bunga pasar selama masa tenor berjalan.',
+            'Ideal untuk dana cadangan usaha, pendidikan, atau perencanaan keuangan jangka menengah.',
+            'Pencairan pokok dan bunga otomatis ditransfer ke rekening penampung saat jatuh tempo.'
+          ],
+          biaya: [
+            'Biaya pembukaan dan pengelolaan bulanan: gratis (Rp 0).',
+            'Biaya meterai bilyet deposito: Rp 10.000 sesuai ketentuan berlaku.',
+            'Penalti pencairan sebelum jatuh tempo: 0,5% dari nominal pokok dan bunga berjalan tidak dibayarkan.'
+          ],
+          persyaratan: [
+            'Memiliki rekening tabungan BRISKO atau giro BRISGO sebagai rekening penampung.',
+            'Memiliki e-KTP asli dan NPWP yang masih berlaku.',
+            'Mengisi formulir penempatan deposito serta instruksi jatuh tempo.'
+          ],
+          ketentuan: [
+            'Bunga deposito dikenakan pajak PPh final 20% untuk total simpanan di atas Rp 7.500.000.',
+            'Penjaminan LPS berlaku sesuai ketentuan batas maksimal saldo dan tingkat bunga penjaminan LPS yang berlaku saat penempatan.'
+          ]
+        }
+      },
+      brisgo: {
+        title: 'Giro BRISGO',
+        sub: 'Rekening transaksi fleksibel untuk perorangan maupun badan usaha dengan fasilitas Cek dan Bilyet Giro.',
+        metrics: [
+          ['Awal perorangan', 'Rp 500.000'],
+          ['Awal usaha', 'Rp 1.000.000'],
+          ['Jasa giro', '0,75% sampai 1,25% p.a'],
+          ['Instrumen bayar', 'Cek dan Bilyet Giro']
+        ],
+        specs: {
+          fitur: [
+            'Setoran awal saldo: Perorangan Rp 500.000 dan Usaha Rp 1.000.000.',
+            'Fasilitas penarikan dan pembayaran menggunakan Cek maupun Bilyet Giro.',
+            'Jasa giro 0,75% p.a (Perorangan) dan 1,25% p.a (Usaha) untuk saldo rata-rata Rp 5.000.000 ke atas.',
+            'Laporan rekening koran bulanan otomatis untuk pembukuan transaksi.'
+          ],
+          manfaat: [
+            'Memudahkan transaksi pembayaran bernilai besar tanpa membawa uang tunai.',
+            'Meningkatkan kredibilitas transaksi bisnis di mata pemasok dan mitra kerja.',
+            'Pencatatan arus kas usaha lebih rapi dan terstruktur.'
+          ],
+          biaya: [
+            'Biaya administrasi bulanan: Rp 25.000 (Perorangan) atau Rp 35.000 (Usaha).',
+            'Biaya buku Cek atau Bilyet Giro (25 lembar): Rp 150.000 per buku ditambah bea meterai.',
+            'Biaya penalti saldo di bawah ketentuan minimum: Rp 25.000 per bulan.',
+            'Biaya penutupan rekening: Rp 50.000.'
+          ],
+          persyaratan: [
+            'Perorangan: e-KTP, NPWP, dan surat keterangan penghasilan atau usaha.',
+            'Usaha: Akta Pendirian dan SK Kemenkumham, NIB atau SIUP, NPWP Perusahaan, serta e-KTP pengurus berwenang.',
+            'Tidak tercantum dalam Daftar Hitam Nasional (DHN) Bank Indonesia.'
+          ],
+          ketentuan: [
+            'Penerbitan Cek atau Bilyet Giro kosong berakibat pemblokiran rekening dan pencantuman ke Daftar Hitam Nasional (DHN) Bank Indonesia.',
+            'Jasa giro di atas ketentuan perpajakan dikenakan pajak PPh final 20%.'
+          ]
+        }
+      },
+      brikit: {
+        title: 'Kredit Digital BRIKIT',
+        sub: 'Produk kredit digital unggulan untuk kebutuhan nasabah dan modal kerja ringan dengan cicilan tetap.',
+        metrics: [
+          ['Plafon pinjaman', 'Rp 5 jt hingga Rp 200 jt'],
+          ['Pilihan tenor', '6, 12, 24, 36 bulan'],
+          ['Suku bunga flat', 'Mulai 0,85% per bulan'],
+          ['Estimasi proses', '1x24 jam kerja']
+        ],
+        specs: {
+          fitur: [
+            'Plafon pinjaman mulai Rp 5.000.000 hingga Rp 200.000.000 tanpa agunan fisik.',
+            'Pilihan jangka waktu cicilan: 6, 12, 24, atau 36 bulan dengan angsuran tetap setiap bulan.',
+            'Suku bunga flat kompetitif mulai 0,85% per bulan.',
+            'Pencairan dana langsung ke rekening Tabungan BRISKO atau Giro BRISGO.'
+          ],
+          manfaat: [
+            'Solusi pendanaan cepat untuk kebutuhan nasabah maupun tambahan modal kerja ringan.',
+            'Perencanaan keuangan bulanan lebih terjaga karena cicilan bersifat tetap hingga lunas.',
+            'Proses pengajuan digital ringkas dengan rincian biaya transparan di awal.'
+          ],
+          biaya: [
+            'Biaya provisi: 1% dari plafon kredit yang disetujui (dipotong saat pencairan).',
+            'Biaya administrasi pencairan: Rp 100.000.',
+            'Denda keterlambatan angsuran: 0,1% per hari dari nominal angsuran tertunggak.',
+            'Penalti pelunasan dipercepat: 2% dari sisa pokok pinjaman.'
+          ],
+          persyaratan: [
+            'WNI berusia 21 tahun hingga maksimal 55 tahun saat kredit lunas.',
+            'Memiliki e-KTP asli dan NPWP yang masih berlaku.',
+            'Penghasilan tetap minimal Rp 4.000.000 per bulan dengan slip gaji atau mutasi rekening 3 bulan terakhir.',
+            'Lolos verifikasi riwayat kredit SLIK OJK.'
+          ],
+          ketentuan: [
+            'Persetujuan plafon dan tingkat bunga akhir bergantung pada hasil analisis kelayakan kredit BRISMA Bank.',
+            'Riwayat pembayaran angsuran tercatat secara resmi dalam sistem SLIK OJK.'
+          ]
+        }
+      }
+    };
+
+    const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    const params = new URLSearchParams(location.search);
+    const key = PRODUCTS[params.get('p')] ? params.get('p') : 'brisko';
+    const prod = PRODUCTS[key];
+
+    document.title = prod.title + ': BRISMA Bank';
+    document.getElementById('product-title').textContent = prod.title;
+    document.getElementById('product-sub').textContent = prod.sub;
+
+    document.querySelectorAll('.prod-tab').forEach((a) => {
+      if (a.dataset.prod === key) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+
+    document.getElementById('detail-metrics').innerHTML = prod.metrics
+      .map(([k, v]) => `<div class="detail-metric"><span>${k}</span><strong>${v}</strong></div>`)
+      .join('');
+
+    Object.entries(prod.specs).forEach(([tabKey, items]) => {
+      const ul = document.getElementById('list-' + tabKey);
+      ul.innerHTML = items.map((line) => `<li>${line}</li>`).join('');
+    });
+
+    const tabButtons = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = document.querySelectorAll('[role="tabpanel"]');
+    const activateTab = (btn, shouldFocus = false) => {
+      tabButtons.forEach((b) => {
+        const active = b === btn;
+        b.setAttribute('aria-selected', String(active));
+        b.tabIndex = active ? 0 : -1;
+      });
+      panels.forEach((p) => {
+        p.hidden = p.id !== 'panel-' + btn.dataset.tab;
+      });
+      if (shouldFocus) btn.focus();
+    };
+
+    tabButtons.forEach((btn, idx) => {
+      btn.addEventListener('click', () => activateTab(btn));
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); activateTab(tabButtons[(idx + 1) % tabButtons.length], true); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); activateTab(tabButtons[(idx - 1 + tabButtons.length) % tabButtons.length], true); }
+        else if (e.key === 'Home') { e.preventDefault(); activateTab(tabButtons[0], true); }
+        else if (e.key === 'End') { e.preventDefault(); activateTab(tabButtons[tabButtons.length - 1], true); }
+      });
+    });
+
+    const calcHeading = document.getElementById('calc-heading');
+    const calcSub = document.getElementById('calc-sub');
+    const calcMount = document.getElementById('calc-mount');
+
+    function mountCalculator() {
+      if (key === 'brisko') {
+        calcHeading.textContent = 'Simulasi bunga harian BRISKO';
+        calcSub.textContent = 'Bandingkan pertumbuhan saldo dengan sistem daily compounding.';
+        calcMount.innerHTML = `
+          <div class="field-group">
+            <label for="in-bal">Saldo tabungan (Rp)</label>
+            <input id="in-bal" type="number" min="100000" step="1000000" value="160000000">
+            <div class="calc-presets">
+              <button type="button" data-v="50000000">Rp 50 jt</button>
+              <button type="button" data-v="160000000">Rp 160 jt</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="in-days">Durasi simpan (hari)</label>
+            <input id="in-days" type="number" min="1" max="365" value="30">
+          </div>
+          <dl id="calc-out" class="calc-results"></dl>
+        `;
+        const bal = document.getElementById('in-bal');
+        const days = document.getElementById('in-days');
+        const out = document.getElementById('calc-out');
+        const update = () => {
+          const b = Math.max(0, Number(bal.value) || 0);
+          const d = Math.min(365, Math.max(1, Number(days.value) || 1));
+          const r = b < 150000000 ? 0.025 : 0.035;
+          let cur = b;
+          for (let i = 0; i < d; i++) cur += cur * (r / 365);
+          out.innerHTML = `
+            <div class="calc-row"><dt>Suku bunga aktif</dt><dd>${(r * 100).toFixed(1)}% p.a</dd></div>
+            <div class="calc-row"><dt>Bunga hari ke-1</dt><dd>${fmt(b * (r / 365))}</dd></div>
+            <div class="calc-row"><dt>Total bunga (${d} hari)</dt><dd>${fmt(cur - b)}</dd></div>
+            <div class="calc-row calc-row--total"><dt>Estimasi saldo akhir</dt><dd>${fmt(cur)}</dd></div>
+          `;
+        };
+        calcMount.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { bal.value = b.dataset.v; update(); }));
+        bal.addEventListener('input', update);
+        days.addEventListener('input', update);
+        update();
+      } else if (key === 'bristo') {
+        calcHeading.textContent = 'Simulasi deposito BRISTO';
+        calcSub.textContent = 'Hitung estimasi imbal hasil bersih sesuai pilihan tenor.';
+        calcMount.innerHTML = `
+          <div class="field-group">
+            <label for="in-dep">Nominal deposito (min. Rp 1.000.000)</label>
+            <input id="in-dep" type="number" min="1000000" step="1000000" value="25000000">
+          </div>
+          <div class="field-group">
+            <label for="in-tenor">Jangka waktu</label>
+            <select id="in-tenor">
+              <option value="3">3 bulan (5,5% p.a)</option>
+              <option value="6">6 bulan (6,0% p.a)</option>
+              <option value="9">9 bulan (6,5% p.a)</option>
+              <option value="12" selected>12 bulan (7,0% p.a)</option>
+            </select>
+          </div>
+          <dl id="calc-out" class="calc-results"></dl>
+        `;
+        const dep = document.getElementById('in-dep');
+        const ten = document.getElementById('in-tenor');
+        const out = document.getElementById('calc-out');
+        const rates = { 3: 0.055, 6: 0.06, 9: 0.065, 12: 0.07 };
+        const update = () => {
+          const a = Math.max(1000000, Number(dep.value) || 1000000);
+          const m = Number(ten.value);
+          const r = rates[m];
+          const gross = a * r * (m / 12);
+          const tax = a > 7500000 ? gross * 0.2 : 0;
+          out.innerHTML = `
+            <div class="calc-row"><dt>Suku bunga</dt><dd>${(r * 100).toFixed(1)}% p.a</dd></div>
+            <div class="calc-row"><dt>Bunga kotor</dt><dd>${fmt(gross)}</dd></div>
+            <div class="calc-row"><dt>Pajak PPh 20%</dt><dd>${fmt(tax)}</dd></div>
+            <div class="calc-row calc-row--total"><dt>Total terima bersih</dt><dd>${fmt(a + gross - tax)}</dd></div>
+          `;
+        };
+        dep.addEventListener('input', update);
+        ten.addEventListener('change', update);
+        update();
+      } else if (key === 'brisgo') {
+        calcHeading.textContent = 'Simulasi giro BRISGO';
+        calcSub.textContent = 'Periksa setoran awal wajib dan estimasi jasa giro bulanan.';
+        calcMount.innerHTML = `
+          <div class="field-group">
+            <label for="in-type">Jenis nasabah</label>
+            <select id="in-type">
+              <option value="perorangan">Perorangan</option>
+              <option value="usaha">Badan usaha</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="in-giro">Saldo rata-rata bulanan (Rp)</label>
+            <input id="in-giro" type="number" min="500000" step="500000" value="25000000">
+          </div>
+          <dl id="calc-out" class="calc-results"></dl>
+        `;
+        const tp = document.getElementById('in-type');
+        const gb = document.getElementById('in-giro');
+        const out = document.getElementById('calc-out');
+        const update = () => {
+          const isOrg = tp.value === 'perorangan';
+          const b = Math.max(0, Number(gb.value) || 0);
+          const init = isOrg ? 500000 : 1000000;
+          const rate = isOrg ? 0.0075 : 0.0125;
+          const admin = isOrg ? 25000 : 35000;
+          const jasa = b >= 5000000 ? b * (rate / 12) : 0;
+          out.innerHTML = `
+            <div class="calc-row"><dt>Setoran awal minimal</dt><dd>${fmt(init)}</dd></div>
+            <div class="calc-row"><dt>Jasa giro</dt><dd>${(rate * 100).toFixed(2)}% p.a</dd></div>
+            <div class="calc-row"><dt>Biaya admin bulanan</dt><dd>${fmt(admin)}</dd></div>
+            <div class="calc-row calc-row--total"><dt>Estimasi jasa giro per bulan</dt><dd>${fmt(jasa)}</dd></div>
+          `;
+        };
+        tp.addEventListener('change', update);
+        gb.addEventListener('input', update);
+        update();
+      } else {
+        calcHeading.textContent = 'Simulasi cicilan BRIKIT';
+        calcSub.textContent = 'Hitung angsuran bulanan dan dana pencairan bersih.';
+        calcMount.innerHTML = `
+          <div class="field-group">
+            <label for="in-loan">Plafon pinjaman (Rp 5 jt sampai Rp 200 jt)</label>
+            <input id="in-loan" type="number" min="5000000" max="200000000" step="1000000" value="30000000">
+          </div>
+          <div class="field-group">
+            <label for="in-ltenor">Tenor cicilan</label>
+            <select id="in-ltenor">
+              <option value="6">6 bulan</option>
+              <option value="12" selected>12 bulan</option>
+              <option value="24">24 bulan</option>
+              <option value="36">36 bulan</option>
+            </select>
+          </div>
+          <dl id="calc-out" class="calc-results"></dl>
+        `;
+        const ln = document.getElementById('in-loan');
+        const lt = document.getElementById('in-ltenor');
+        const out = document.getElementById('calc-out');
+        const update = () => {
+          const a = Math.min(200000000, Math.max(5000000, Number(ln.value) || 5000000));
+          const m = Number(lt.value);
+          const cicilan = a / m + a * 0.0085;
+          const prov = a * 0.01;
+          out.innerHTML = `
+            <div class="calc-row"><dt>Bunga flat</dt><dd>0,85% per bulan</dd></div>
+            <div class="calc-row"><dt>Provisi (1%) dan admin</dt><dd>${fmt(prov + 100000)}</dd></div>
+            <div class="calc-row"><dt>Dana cair bersih</dt><dd>${fmt(a - prov - 100000)}</dd></div>
+            <div class="calc-row calc-row--total"><dt>Angsuran per bulan</dt><dd>${fmt(cicilan)}</dd></div>
+          `;
+        };
+        ln.addEventListener('input', update);
+        lt.addEventListener('change', update);
+        update();
+      }
+    }
+
+    mountCalculator();
+  </script>
+</body>
+</html>

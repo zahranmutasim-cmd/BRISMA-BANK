@@ -1,0 +1,12 @@
+[
+ {
+  "mode": "build",
+  "scope": "app",
+  "theme": "custom",
+  "axes": "light/grotesk-sans/warm",
+  "signature": "daily compounding ledger with +1 day simulation and BRISKO 150jt tier switch",
+  "waived": [],
+  "prompt": "BRISMA Bank desktop banking portal burgundy restrained gold localStorage",
+  "date": "2026-11-28"
+ }
+]

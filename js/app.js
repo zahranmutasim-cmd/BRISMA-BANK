@@ -1,0 +1,1307 @@
+(function () {
+  'use strict';
+
+  const { renderIcon } = globalThis.BrismaIcons;
+  const {
+    createStore,
+    getBriskoRate,
+    BRISTO_RATES,
+    BRIKIT_MONTHLY_RATE,
+    BRIKIT_PROVISI_RATE,
+    BRIKIT_ADMIN_FEE
+  } = globalThis.BrismaStore;
+  const { renderPortfolioBar, renderCashflowChart } = globalThis.BrismaCharts;
+
+const store = createStore();
+const root = document.getElementById('app-root');
+const dialog = document.getElementById('confirm-dialog');
+
+const VIEWS = [
+  { id: 'ringkasan', label: 'Ringkasan', icon: 'dashboard' },
+  { id: 'rekening', label: 'Rekening & Produk', icon: 'wallet' },
+  { id: 'setor', label: 'Setor Dana', icon: 'deposit' },
+  { id: 'transfer', label: 'Transfer', icon: 'transfer' },
+  { id: 'tagihan', label: 'Bayar Tagihan', icon: 'receipt' },
+  { id: 'mutasi', label: 'Riwayat Mutasi', icon: 'history' }
+];
+
+const ui = {
+  view: getInitialView(),
+  feedback: null,
+  mutasiFilter: { search: '', category: 'all', accountId: 'all', page: 1 }
+};
+
+function getInitialView() {
+  const p = new URLSearchParams(location.search).get('view');
+  return VIEWS.some((v) => v.id === p) ? p : 'ringkasan';
+}
+
+function setView(nextView) {
+  ui.view = VIEWS.some((v) => v.id === nextView) ? nextView : 'ringkasan';
+  ui.feedback = null;
+  const url = new URL(location.href);
+  url.searchParams.set('view', ui.view);
+  history.replaceState(null, '', url);
+  render();
+  const mainEl = document.getElementById('app-content');
+  if (mainEl) mainEl.focus({ preventScroll: true });
+}
+
+function formatIDR(n, hide = false) {
+  if (hide) return 'Rp ••••••••';
+  return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+}
+
+function formatDateID(iso) {
+  const [y, m, d] = iso.split('-');
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return `${Number(d)} ${months[Number(m) - 1]} ${y}`;
+}
+
+function escapeHTML(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function askConfirm(title, desc, confirmLabel = 'Ya, lanjutkan') {
+  return new Promise((resolve) => {
+    document.getElementById('dlg-title').textContent = title;
+    document.getElementById('dlg-desc').textContent = desc;
+    const okBtn = document.getElementById('dlg-ok');
+    const cancelBtn = document.getElementById('dlg-cancel');
+    okBtn.textContent = confirmLabel;
+
+    const cleanup = (result) => {
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      dialog.removeEventListener('cancel', onDialogCancel);
+      if (dialog.open) dialog.close();
+      resolve(result);
+    };
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onDialogCancel = (e) => { e.preventDefault(); cleanup(false); };
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    dialog.addEventListener('cancel', onDialogCancel);
+    dialog.showModal();
+  });
+}
+
+function getInitials(name) {
+  const parts = String(name || 'NB').trim().split(/\s+/);
+  return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+}
+
+function brandLogoSVG() {
+  return '<img class="brand-logo-img" src="./assets/logo-brisma.png" width="1024" height="1024" alt="">';
+}
+
+function renderGate() {
+  root.innerHTML = `
+    <main id="app-content" tabindex="-1" class="gate-shell">
+      <div class="gate-frame">
+        <section class="gate-brand">
+          <div>
+            <div class="gate-wordmark-row">
+              ${brandLogoSVG()}
+              <span class="wordmark">BRISMA BANK</span>
+            </div>
+            <h1>Portal Aplikasi Nasabah</h1>
+            <p>Simulasi perbankan desktop BRISMA Bank dengan bunga harian daily compounding, deposito, giro, dan kredit digital tanpa perlu upload dokumen.</p>
+            <ul class="gate-points">
+              <li>${renderIcon('check', 16)} Tabungan BRISKO cair bunga setiap hari</li>
+              <li>${renderIcon('check', 16)} Deposito BRISTO, Giro BRISGO, dan Kredit BRIKIT</li>
+              <li>${renderIcon('check', 16)} Setor dana, transfer, dan bayar tagihan tersimpan otomatis</li>
+            </ul>
+          </div>
+
+          <div class="gate-demo-box">
+            <button type="button" id="btn-demo-login" class="app-btn app-btn--primary">
+              ${renderIcon('card', 16)} Masuk Instan dengan Akun Demo
+            </button>
+            <a class="gate-back" href="./index.html">
+              ${renderIcon('chevronLeft', 16)} Kembali ke Website Publik
+            </a>
+          </div>
+        </section>
+
+        <section class="gate-form-pane">
+          <h2>Daftar Akun Nasabah Baru</h2>
+          <p>Isi data ringkas di bawah untuk langsung memulai simulasi dari nol.</p>
+
+          <form id="register-form" class="app-form" novalidate style="margin-top: var(--space-lg);">
+            <div id="gate-feedback" class="form-feedback" aria-live="polite"></div>
+
+            <div class="field">
+              <label for="reg-name">Nama lengkap</label>
+              <input id="reg-name" name="fullName" type="text" autocomplete="name" required value="Rina Kusuma">
+              <span class="field-help" id="reg-name-err"></span>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="reg-email">Email</label>
+                <input id="reg-email" name="email" type="email" autocomplete="email" value="rina.kusuma@example.com">
+              </div>
+              <div class="field">
+                <label for="reg-phone">Nomor HP</label>
+                <input id="reg-phone" name="phone" type="tel" autocomplete="tel" value="0812-3456-7890">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="reg-prod">Produk pembuka</label>
+                <select id="reg-prod" name="initialProduct">
+                  <option value="BRISKO">Tabungan BRISKO (min. Rp 100 rb)</option>
+                  <option value="BRISTO">Deposito BRISTO (min. Rp 1 jt)</option>
+                  <option value="BRISGO">Giro BRISGO (min. Rp 500 rb)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="reg-amt">Setoran awal (Rp)</label>
+                <input id="reg-amt" name="initialDeposit" type="number" min="100000" step="100000" value="5000000" required>
+              </div>
+            </div>
+
+            <div class="form-row-2" id="reg-extra" hidden>
+              <div class="field" id="reg-tenor-wrap" hidden>
+                <label for="reg-tenor">Tenor BRISTO</label>
+                <select id="reg-tenor" name="bristoTenor">
+                  <option value="3">3 bulan (5,5% p.a)</option>
+                  <option value="6">6 bulan (6,0% p.a)</option>
+                  <option value="9">9 bulan (6,5% p.a)</option>
+                  <option value="12" selected>12 bulan (7,0% p.a)</option>
+                </select>
+              </div>
+              <div class="field" id="reg-giro-wrap" hidden>
+                <label for="reg-giro">Jenis Giro BRISGO</label>
+                <select id="reg-giro" name="giroType">
+                  <option value="perorangan">Perorangan (min. Rp 500 rb)</option>
+                  <option value="usaha">Badan usaha (min. Rp 1 jt)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="app-btn app-btn--primary">Buat Akun dan Masuk</button>
+          </form>
+        </section>
+      </div>
+    </main>
+  `;
+
+  document.getElementById('btn-demo-login').addEventListener('click', () => {
+    store.loginDemo();
+    render();
+  });
+
+  const regProd = document.getElementById('reg-prod');
+  const regExtra = document.getElementById('reg-extra');
+  const regTenorWrap = document.getElementById('reg-tenor-wrap');
+  const regGiroWrap = document.getElementById('reg-giro-wrap');
+  regProd.addEventListener('change', () => {
+    const v = regProd.value;
+    regExtra.hidden = v === 'BRISKO';
+    regTenorWrap.hidden = v !== 'BRISTO';
+    regGiroWrap.hidden = v !== 'BRISGO';
+  });
+
+  const regForm = document.getElementById('register-form');
+  regForm.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
+  regForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(regForm);
+    try {
+      store.registerCustomer({
+        fullName: fd.get('fullName'),
+        email: fd.get('email'),
+        phone: fd.get('phone'),
+        initialProduct: fd.get('initialProduct'),
+        initialDeposit: fd.get('initialDeposit'),
+        giroType: fd.get('giroType'),
+        bristoTenor: fd.get('bristoTenor')
+      });
+      render();
+    } catch (err) {
+      const target = /nama/i.test(err.message)
+        ? document.getElementById('reg-name')
+        : document.getElementById('reg-amt');
+      showFormError(regForm, err.message, target);
+    }
+  });
+}
+
+function clearFieldInvalid(el) {
+  if (el && el.hasAttribute && el.hasAttribute('aria-invalid')) {
+    el.removeAttribute('aria-invalid');
+  }
+}
+
+function showFormError(form, message, fieldEl) {
+  const fb = form.querySelector('.form-feedback');
+  if (fb) {
+    if (!fb.id) fb.id = `${form.id || 'form'}-feedback`;
+    fb.className = 'form-feedback is-error';
+    fb.setAttribute('role', 'alert');
+    fb.textContent = message;
+  }
+  if (fieldEl) {
+    fieldEl.setAttribute('aria-invalid', 'true');
+    if (fb && fb.id) fieldEl.setAttribute('aria-describedby', fb.id);
+    fieldEl.focus();
+  }
+}
+
+function renderLedgerRows(items, hideBalances) {
+  return items.map((tx) => {
+    const sign = tx.type === 'credit' ? '+' : '-';
+    const cls = tx.type === 'credit' ? 'amt-credit' : 'amt-debit';
+    return `
+      <tr>
+        <td class="num">${escapeHTML(formatDateID(tx.date))}</td>
+        <td>
+          <strong>${escapeHTML(tx.title)}</strong>
+        </td>
+        <td>${escapeHTML(tx.product)}</td>
+        <td>${escapeHTML(tx.method)}</td>
+        <td>
+          <span class="status-badge status-badge--ok">
+            ${renderIcon('check', 14)} ${escapeHTML(tx.status)}
+          </span>
+        </td>
+        <td class="num ${cls}">${sign}${escapeHTML(formatIDR(tx.amount, hideBalances))}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderRingkasan(st) {
+  const activeSavings = st.accounts.filter((a) => a.status === 'Aktif' && ['BRISKO', 'BRISTO', 'BRISGO'].includes(a.product));
+  const totalSavings = activeSavings.reduce((s, a) => s + a.balance, 0);
+  const briskoAcc = st.accounts.find((a) => a.product === 'BRISKO' && a.status === 'Aktif');
+  const activeRate = briskoAcc ? (getBriskoRate(briskoAcc.balance) * 100).toFixed(1) + '% p.a' : 'Belum aktif';
+  const latest = st.transactions.slice(0, 5);
+
+  return `
+    <div class="dash-row-top">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Total Saldo Simpanan</h2>
+        </div>
+        <div class="balance-figure">${escapeHTML(formatIDR(totalSavings, st.hideBalances))}</div>
+        <p class="balance-sub">Suku bunga BRISKO aktif saat ini: <strong>${activeRate}</strong></p>
+
+        <dl class="summary-dl" style="margin-top: var(--space-md);">
+          <div class="summary-row">
+            <dt>Rekening aktif</dt>
+            <dd>${st.accounts.filter((a) => a.status === 'Aktif').length} produk</dd>
+          </div>
+          <div class="summary-row">
+            <dt>Akumulasi bunga harian</dt>
+            <dd>${escapeHTML(formatIDR(briskoAcc ? briskoAcc.dailyInterestTotal || 0 : 0, st.hideBalances))}</dd>
+          </div>
+        </dl>
+
+        <div class="quick-actions">
+          <button type="button" class="app-btn app-btn--primary" data-goto="setor">${renderIcon('deposit', 16)} Setor Dana</button>
+          <button type="button" class="app-btn" data-goto="transfer">${renderIcon('transfer', 16)} Transfer</button>
+          <button type="button" class="app-btn" data-goto="tagihan">${renderIcon('receipt', 16)} Bayar Tagihan</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Kartu Debit BRISMA</h2>
+          <button type="button" class="app-btn" data-goto="rekening">${renderIcon('plus', 16)} Kelola</button>
+        </div>
+        <figure class="vcard-figure">
+          <img src="./assets/kartu-brisma-prioritas.webp" width="1280" height="720" alt="Kartu Debit BRISMA Prioritas warna burgundy dengan chip dan tepi emas">
+        </figure>
+        <dl class="summary-dl" style="margin-top: var(--space-md);">
+          <div class="summary-row">
+            <dt>Nomor kartu</dt>
+            <dd>${escapeHTML(st.hideBalances ? '•••• •••• •••• ' + st.customer.cardNumber.slice(-4) : st.customer.cardNumber)}</dd>
+          </div>
+          <div class="summary-row">
+            <dt>Pemegang</dt>
+            <dd>${escapeHTML(st.customer.fullName)}</dd>
+          </div>
+          <div class="summary-row">
+            <dt>Berlaku hingga</dt>
+            <dd>${escapeHTML(st.customer.cardExpiry)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Proporsi Simpanan</h2>
+        </div>
+        ${renderPortfolioBar(st.accounts, st.hideBalances)}
+      </section>
+    </div>
+
+    <div class="dash-row-bottom">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Arus Dana Masuk dan Keluar</h2>
+        </div>
+        ${renderCashflowChart(st.transactions, st.hideBalances)}
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Mutasi Terakhir</h2>
+          <button type="button" class="app-btn" data-goto="mutasi">Lihat semua mutasi</button>
+        </div>
+        ${latest.length ? `
+          <div class="app-table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th scope="col">Tanggal</th>
+                  <th scope="col">Keterangan</th>
+                  <th scope="col">Produk</th>
+                  <th scope="col">Metode</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Nominal</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${renderLedgerRows(latest, st.hideBalances)}
+              </tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="empty-state">
+            ${renderIcon('history', 24)}
+            <p>Belum ada riwayat transaksi pada akun ini.</p>
+            <button type="button" class="app-btn app-btn--primary" data-goto="setor">Setor Dana Pertama</button>
+          </div>
+        `}
+      </section>
+    </div>
+  `;
+}
+
+function renderRekening(st) {
+  const liquidAccounts = st.accounts.filter((a) => a.status === 'Aktif' && ['BRISKO', 'BRISGO'].includes(a.product));
+  const sourceOptions = liquidAccounts
+    .map((a) => `<option value="${a.id}">${escapeHTML(a.label)} (${escapeHTML(a.accountNumber)}), ${escapeHTML(formatIDR(a.balance, st.hideBalances))}</option>`)
+    .join('');
+
+  const accountCards = st.accounts.map((acc) => {
+    let extra = `No. Rekening ${acc.accountNumber}`;
+    if (acc.product === 'BRISKO') {
+      extra += `, Bunga aktif ${(getBriskoRate(acc.balance) * 100).toFixed(1)}% p.a`;
+    } else if (acc.product === 'BRISTO') {
+      extra += `, Bunga ${(acc.rateAnnual * 100).toFixed(1)}% p.a, Jatuh tempo ${formatDateID(acc.maturityDate)}`;
+    } else if (acc.product === 'BRIKIT') {
+      extra += `, Sisa ${acc.remainingInstallments} dari ${acc.tenorMonths} bln, Cicilan ${formatIDR(acc.monthlyInstallment, st.hideBalances)}/bln`;
+    }
+
+    let actions = '';
+    if (acc.status === 'Aktif' && ['BRISKO', 'BRISGO'].includes(acc.product)) {
+      actions = `<button type="button" class="app-btn" data-goto="setor">Setor ke Rekening</button>`;
+    } else if (acc.status === 'Aktif' && acc.product === 'BRISTO') {
+      if (liquidAccounts.length) {
+        actions = `
+          <button type="button" class="app-btn" data-settle="mature" data-id="${acc.id}">Simulasi Jatuh Tempo</button>
+          <button type="button" class="app-btn app-btn--danger" data-settle="break" data-id="${acc.id}">Break Awal (Penalti 0,5%)</button>
+        `;
+      } else {
+        actions = `<span class="field-help">Buka Tabungan BRISKO atau Giro BRISGO terlebih dahulu untuk tujuan pencairan deposito.</span>`;
+      }
+    } else if (acc.status === 'Aktif' && acc.product === 'BRIKIT') {
+      actions = `<button type="button" class="app-btn" data-goto="tagihan">Bayar Angsuran</button>`;
+    }
+
+    return `
+      <div class="account-item">
+        <div>
+          <h3>${escapeHTML(acc.label)}</h3>
+          <p>${escapeHTML(extra)}</p>
+        </div>
+        <div class="account-item__bal">
+          <strong>${escapeHTML(formatIDR(acc.balance, st.hideBalances))}</strong>
+          <span class="status-badge ${acc.status === 'Aktif' || acc.status === 'Lunas' ? 'status-badge--ok' : 'status-badge--warn'}">${escapeHTML(acc.status)}</span>
+        </div>
+        ${actions ? `<div class="account-item__actions">${actions}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="two-col-work">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Daftar Rekening &amp; Produk Aktif</h2>
+        </div>
+        <div class="account-rows">${accountCards}</div>
+      </section>
+
+      <section class="panel panel--tinted">
+        <div class="panel-head">
+          <h2>Buka Rekening / Ajukan Produk</h2>
+        </div>
+        <p class="balance-sub">Formulir ringkas tanpa unggah dokumen persyaratan.</p>
+
+        <form id="open-product-form" class="app-form" novalidate style="margin-top: var(--space-md);">
+          ${renderFeedbackBanner()}
+
+          <div class="field">
+            <label for="open-prod">Pilih produk</label>
+            <select id="open-prod" name="product">
+              <option value="BRISKO">Tabungan BRISKO (min. Rp 100 rb)</option>
+              <option value="BRISTO">Deposito BRISTO (min. Rp 1 jt)</option>
+              <option value="BRISGO">Giro BRISGO (min. Rp 500 rb)</option>
+              <option value="BRIKIT">Kredit Digital BRIKIT (Rp 5 jt s.d. 200 jt)</option>
+            </select>
+          </div>
+
+          <div class="field" id="open-src-wrap">
+            <label for="open-src" id="open-src-label">Rekening sumber dana / pencairan</label>
+            <select id="open-src" name="sourceAccountId">${sourceOptions}</select>
+          </div>
+
+          <div class="field">
+            <label for="open-amt" id="open-amt-label">Nominal pembukaan (Rp)</label>
+            <input id="open-amt" name="initialAmount" type="number" min="100000" step="100000" value="5000000" required>
+          </div>
+
+          <div class="field" id="open-tenor-field" hidden>
+            <label for="open-tenor" id="open-tenor-label">Jangka waktu</label>
+            <select id="open-tenor" name="tenorMonths">
+              <option value="3">3 bulan (5,5% p.a)</option>
+              <option value="6">6 bulan (6,0% p.a)</option>
+              <option value="9">9 bulan (6,5% p.a)</option>
+              <option value="12" selected>12 bulan (7,0% p.a)</option>
+            </select>
+          </div>
+
+          <div class="field" id="open-giro-field" hidden>
+            <label for="open-giro">Tipe giro</label>
+            <select id="open-giro" name="giroType">
+              <option value="perorangan">Perorangan (min. Rp 500.000)</option>
+              <option value="usaha">Badan usaha (min. Rp 1.000.000)</option>
+            </select>
+          </div>
+
+          <div id="open-preview" class="summary-dl"></div>
+
+          <button type="submit" id="open-submit" class="app-btn app-btn--primary">Proses Pembukaan</button>
+        </form>
+      </section>
+    </div>
+  `;
+}
+
+function renderNoLiquidEmpty(title) {
+  return `
+    <section class="panel">
+      <div class="panel-head">
+        <h2>${title}</h2>
+      </div>
+      <div class="empty-state">
+        ${renderIcon('wallet', 24)}
+        <p>Anda belum memiliki rekening Tabungan BRISKO atau Giro BRISGO aktif untuk melakukan transaksi ini.</p>
+        <button type="button" class="app-btn app-btn--primary" data-goto="rekening">Buka Tabungan BRISKO</button>
+      </div>
+    </section>
+  `;
+}
+
+function renderSetor(st) {
+  const liquid = st.accounts.filter((a) => a.status === 'Aktif' && ['BRISKO', 'BRISGO'].includes(a.product));
+  if (!liquid.length) return renderNoLiquidEmpty('Setor Dana / Menabung');
+  const options = liquid
+    .map((a) => `<option value="${a.id}">${escapeHTML(a.label)} (${escapeHTML(a.accountNumber)}), ${escapeHTML(formatIDR(a.balance, st.hideBalances))}</option>`)
+    .join('');
+
+  return `
+    <div class="two-col-work">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Setor Dana / Menabung</h2>
+        </div>
+
+        <form id="deposit-form" class="app-form" novalidate>
+          ${renderFeedbackBanner()}
+
+          <div class="field">
+            <label for="dep-acc">Rekening tujuan</label>
+            <select id="dep-acc" name="accountId">${options}</select>
+          </div>
+
+          <div class="field">
+            <label for="dep-amt">Nominal setoran (Rp)</label>
+            <input id="dep-amt" name="amount" type="number" min="10000" step="50000" value="5000000" required>
+            <div class="preset-row">
+              <button type="button" class="preset-btn" data-fill-amt="500000">Rp 500 rb</button>
+              <button type="button" class="preset-btn" data-fill-amt="5000000">Rp 5 jt</button>
+              <button type="button" class="preset-btn" data-fill-amt="25000000">Rp 25 jt</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Pilih metode pembayaran</label>
+            <div class="method-grid">
+              <div class="method-option">
+                <input type="radio" name="method" id="m-va" value="Virtual Account BCA" checked>
+                <label for="m-va">${renderIcon('bank', 16)} Virtual Account</label>
+              </div>
+              <div class="method-option">
+                <input type="radio" name="method" id="m-qris" value="QRIS Instan">
+                <label for="m-qris">${renderIcon('qr', 16)} QRIS Instan</label>
+              </div>
+              <div class="method-option">
+                <input type="radio" name="method" id="m-bifast" value="Transfer BI-FAST">
+                <label for="m-bifast">${renderIcon('transfer', 16)} BI-FAST</label>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="app-btn app-btn--primary">Setor Sekarang</button>
+        </form>
+      </section>
+
+      <aside class="panel panel--tinted">
+        <div class="panel-head">
+          <h3>Dampak Setoran ke Bunga BRISKO</h3>
+        </div>
+        <div id="deposit-preview" class="summary-dl"></div>
+      </aside>
+    </div>
+  `;
+}
+
+function renderTransfer(st) {
+  const liquid = st.accounts.filter((a) => a.status === 'Aktif' && ['BRISKO', 'BRISGO'].includes(a.product));
+  if (!liquid.length) return renderNoLiquidEmpty('Transfer Dana');
+  const srcOptions = liquid
+    .map((a) => `<option value="${a.id}">${escapeHTML(a.label)} (${escapeHTML(a.accountNumber)}), ${escapeHTML(formatIDR(a.balance, st.hideBalances))}</option>`)
+    .join('');
+
+  return `
+    <div class="two-col-work">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Transfer Dana</h2>
+        </div>
+
+        <form id="transfer-form" class="app-form" novalidate>
+          ${renderFeedbackBanner()}
+
+          <div class="field">
+            <label for="tf-type">Jenis transfer</label>
+            <select id="tf-type" name="toType">
+              <option value="external">Transfer ke Bank Lain</option>
+              <option value="internal">Pemindahbukuan Antar Rekening BRISMA</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="tf-from">Dari rekening</label>
+            <select id="tf-from" name="fromAccountId">${srcOptions}</select>
+          </div>
+
+          <div id="tf-internal-wrap" class="field" hidden>
+            <label for="tf-to-int">Ke rekening BRISMA tujuan</label>
+            <select id="tf-to-int" name="toAccountId">${srcOptions}</select>
+          </div>
+
+          <div id="tf-ext-wrap" class="app-form">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="tf-bank">Bank tujuan</label>
+                <select id="tf-bank" name="targetBank">
+                  <option value="Bank Mandiri">Bank Mandiri</option>
+                  <option value="BCA">BCA</option>
+                  <option value="BRI">BRI</option>
+                  <option value="BNI">BNI</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tf-accnum">Nomor rekening tujuan</label>
+                <input id="tf-accnum" name="targetAccountNumber" type="text" value="133009812345" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="tf-name">Nama penerima</label>
+              <input id="tf-name" name="targetName" type="text" value="CV Mitra Sejahtera" required>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="tf-amt">Nominal transfer (Rp)</label>
+              <input id="tf-amt" name="amount" type="number" min="10000" step="50000" value="1000000" required>
+            </div>
+            <div class="field">
+              <label for="tf-note">Berita acara (opsional)</label>
+              <input id="tf-note" name="note" type="text" placeholder="Pembayaran invoice">
+            </div>
+          </div>
+
+          <button type="submit" class="app-btn app-btn--primary">Kirim Transfer</button>
+        </form>
+      </section>
+
+      <aside class="panel panel--tinted">
+        <div class="panel-head">
+          <h3>Ketentuan Transfer</h3>
+        </div>
+        <dl class="summary-dl">
+          <div class="summary-row"><dt>Transfer internal BRISMA</dt><dd>Gratis</dd></div>
+          <div class="summary-row"><dt>Transfer BI-FAST</dt><dd>Instan</dd></div>
+          <div class="summary-row"><dt>Validasi saldo</dt><dd>Otomatis dicek real-time</dd></div>
+        </dl>
+      </aside>
+    </div>
+  `;
+}
+
+function renderTagihan(st) {
+  const liquid = st.accounts.filter((a) => a.status === 'Aktif' && ['BRISKO', 'BRISGO'].includes(a.product));
+  if (!liquid.length) return renderNoLiquidEmpty('Bayar Tagihan');
+  const loans = st.accounts.filter((a) => a.status === 'Aktif' && a.product === 'BRIKIT');
+  const srcOptions = liquid
+    .map((a) => `<option value="${a.id}">${escapeHTML(a.label)} (${escapeHTML(a.accountNumber)}), ${escapeHTML(formatIDR(a.balance, st.hideBalances))}</option>`)
+    .join('');
+
+  const loanOptions = loans
+    .map((l) => `<option value="${l.id}" data-amt="${l.monthlyInstallment}" data-ref="${l.accountNumber}">${escapeHTML(l.label)}, Cicilan ${escapeHTML(formatIDR(l.monthlyInstallment))}</option>`)
+    .join('');
+
+  return `
+    <div class="two-col-work">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Bayar Tagihan</h2>
+        </div>
+
+        <form id="bill-form" class="app-form" novalidate>
+          ${renderFeedbackBanner()}
+
+          <div class="field">
+            <label>Pilih jenis tagihan</label>
+            <div class="method-grid">
+              <div class="method-option">
+                <input type="radio" name="category" id="b-pln" value="PLN" checked>
+                <label for="b-pln">${renderIcon('pln', 16)} Listrik PLN</label>
+              </div>
+              <div class="method-option">
+                <input type="radio" name="category" id="b-pulsa" value="Pulsa">
+                <label for="b-pulsa">${renderIcon('phone', 16)} Pulsa &amp; Data</label>
+              </div>
+              <div class="method-option">
+                <input type="radio" name="category" id="b-wifi" value="Internet">
+                <label for="b-wifi">${renderIcon('wifi', 16)} Internet Wi-Fi</label>
+              </div>
+              <div class="method-option">
+                <input type="radio" name="category" id="b-pdam" value="PDAM">
+                <label for="b-pdam">${renderIcon('pdam', 16)} Air PDAM</label>
+              </div>
+              ${loans.length ? `
+                <div class="method-option">
+                  <input type="radio" name="category" id="b-brikit" value="BRIKIT">
+                  <label for="b-brikit">${renderIcon('card', 16)} Angsuran BRIKIT</label>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          ${loans.length ? `
+            <div class="field" id="bill-loan-wrap" hidden>
+              <label for="bill-loan-id">Pilih pinjaman BRIKIT</label>
+              <select id="bill-loan-id" name="brikitAccountId">${loanOptions}</select>
+            </div>
+          ` : ''}
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="bill-ref">Nomor pelanggan / ID</label>
+              <input id="bill-ref" name="customerRef" type="text" value="538190024112" required>
+            </div>
+            <div class="field">
+              <label for="bill-amt">Nominal bayar (Rp)</label>
+              <input id="bill-amt" name="amount" type="number" min="10000" step="5000" value="350000" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="bill-from">Bayar dari rekening</label>
+            <select id="bill-from" name="fromAccountId">${srcOptions}</select>
+          </div>
+
+          <button type="submit" class="app-btn app-btn--primary">Bayar Tagihan</button>
+        </form>
+      </section>
+
+      <aside class="panel panel--tinted">
+        <div class="panel-head">
+          <h3>Status Pinjaman BRIKIT</h3>
+        </div>
+        ${loans.length ? `
+          <dl class="summary-dl">
+            ${loans.map((l) => `
+              <div class="summary-row">
+                <dt>${escapeHTML(l.accountNumber)} (${l.remainingInstallments}x sisa)</dt>
+                <dd>${escapeHTML(formatIDR(l.monthlyInstallment, st.hideBalances))}</dd>
+              </div>
+            `).join('')}
+          </dl>
+        ` : `
+          <div class="empty-state">
+            ${renderIcon('card', 24)}
+            <p>Anda belum memiliki pinjaman BRIKIT aktif.</p>
+            <button type="button" class="app-btn" data-goto="rekening">Ajukan BRIKIT</button>
+          </div>
+        `}
+      </aside>
+    </div>
+  `;
+}
+
+function renderMutasi(st) {
+  const res = store.queryTransactions({
+    search: ui.mutasiFilter.search,
+    category: ui.mutasiFilter.category,
+    accountId: ui.mutasiFilter.accountId,
+    page: ui.mutasiFilter.page,
+    pageSize: 8
+  });
+
+  const accOpts = st.accounts
+    .map((a) => `<option value="${a.id}" ${ui.mutasiFilter.accountId === a.id ? 'selected' : ''}>${escapeHTML(a.label)} (${escapeHTML(a.accountNumber)})</option>`)
+    .join('');
+
+  return `
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Riwayat Mutasi Lengkap</h2>
+        <span class="topbar-meta">${res.total} transaksi ditemukan</span>
+      </div>
+
+      <div class="filter-toolbar">
+        <div class="search-box">
+          ${renderIcon('search', 16)}
+          <input id="mut-search" type="search" placeholder="Cari keterangan, metode, atau tanggal..." value="${escapeHTML(ui.mutasiFilter.search)}" aria-label="Cari transaksi mutasi">
+        </div>
+
+        <select id="mut-cat" aria-label="Filter kategori transaksi">
+          <option value="all" ${ui.mutasiFilter.category === 'all' ? 'selected' : ''}>Semua kategori</option>
+          <option value="setor" ${ui.mutasiFilter.category === 'setor' ? 'selected' : ''}>Setoran dana</option>
+          <option value="bunga" ${ui.mutasiFilter.category === 'bunga' ? 'selected' : ''}>Bunga harian</option>
+          <option value="transfer" ${ui.mutasiFilter.category === 'transfer' ? 'selected' : ''}>Transfer</option>
+          <option value="tagihan" ${ui.mutasiFilter.category === 'tagihan' ? 'selected' : ''}>Bayar tagihan</option>
+          <option value="produk" ${ui.mutasiFilter.category === 'produk' ? 'selected' : ''}>Pembukaan / pencairan produk</option>
+        </select>
+
+        <select id="mut-acc" aria-label="Filter rekening">
+          <option value="all">Semua rekening</option>
+          ${accOpts}
+        </select>
+      </div>
+
+      ${res.items.length ? `
+        <div class="app-table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Tanggal</th>
+                <th scope="col">Keterangan</th>
+                <th scope="col">Produk</th>
+                <th scope="col">Metode</th>
+                <th scope="col">Status</th>
+                <th scope="col">Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${renderLedgerRows(res.items, st.hideBalances)}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <span>Halaman ${res.page} dari ${res.totalPages}</span>
+          <div style="display:flex; gap: var(--space-xs);">
+            <button type="button" class="app-btn app-btn--icon" id="mut-prev" ${res.page <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">${renderIcon('chevronLeft', 16)}</button>
+            <button type="button" class="app-btn app-btn--icon" id="mut-next" ${res.page >= res.totalPages ? 'disabled' : ''} aria-label="Halaman berikutnya">${renderIcon('chevronRight', 16)}</button>
+          </div>
+        </div>
+      ` : st.transactions.length === 0 ? `
+        <div class="empty-state">
+          ${renderIcon('history', 24)}
+          <p>Belum ada riwayat transaksi pada akun ini.</p>
+          <button type="button" class="app-btn app-btn--primary" data-goto="setor">Setor Dana Pertama</button>
+        </div>
+      ` : `
+        <div class="empty-state">
+          ${renderIcon('search', 24)}
+          <p>Tidak ada transaksi yang cocok dengan filter saat ini.</p>
+          <button type="button" class="app-btn" id="mut-clear">Reset Filter</button>
+        </div>
+      `}
+    </section>
+  `;
+}
+
+function renderFeedbackBanner() {
+  if (!ui.feedback) return `<div class="form-feedback" aria-live="polite"></div>`;
+  const cls = ui.feedback.type === 'error' ? 'is-error' : 'is-success';
+  return `<div class="form-feedback ${cls}" role="status" aria-live="polite">${escapeHTML(ui.feedback.message)}</div>`;
+}
+
+function renderWorkspace() {
+  const st = store.getState();
+  const activeNav = VIEWS.find((v) => v.id === ui.view) || VIEWS[0];
+
+  let viewHtml = '';
+  if (ui.view === 'ringkasan') viewHtml = renderRingkasan(st);
+  else if (ui.view === 'rekening') viewHtml = renderRekening(st);
+  else if (ui.view === 'setor') viewHtml = renderSetor(st);
+  else if (ui.view === 'transfer') viewHtml = renderTransfer(st);
+  else if (ui.view === 'tagihan') viewHtml = renderTagihan(st);
+  else viewHtml = renderMutasi(st);
+
+  root.innerHTML = `
+    <div class="app-shell" id="app-shell">
+      <aside class="app-sidebar" aria-label="Menu aplikasi nasabah">
+        <a class="sidebar-brand" href="./app.html">
+          ${brandLogoSVG()}
+          <span class="wordmark">BRISMA App</span>
+        </a>
+
+        <div class="sidebar-profile">
+          <div class="avatar-initials">${escapeHTML(getInitials(st.customer.fullName))}</div>
+          <div class="profile-meta">
+            <strong>${escapeHTML(st.customer.fullName)}</strong>
+            <span>${escapeHTML(st.customer.cif)}</span>
+          </div>
+        </div>
+
+        <nav aria-label="Navigasi aplikasi">
+          <ul class="sidebar-nav">
+            ${VIEWS.map((v) => `
+              <li>
+                <button type="button" data-nav="${v.id}" ${v.id === ui.view ? 'aria-current="page"' : ''}>
+                  ${renderIcon(v.icon, 20)}
+                  <span>${v.label}</span>
+                </button>
+              </li>
+            `).join('')}
+          </ul>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a class="sidebar-util" href="./index.html">
+            ${renderIcon('globe', 20)}
+            <span>Website Publik</span>
+          </a>
+          <button type="button" class="sidebar-util" id="btn-logout">
+            ${renderIcon('logout', 20)}
+            <span>Keluar Simulasi</span>
+          </button>
+        </div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <div class="topbar-title">
+            <h1>${activeNav.label}</h1>
+            <div class="topbar-meta">Tanggal simulasi ${escapeHTML(formatDateID(st.simDate))} (Hari ke-${st.dayCount})</div>
+          </div>
+
+          <div class="topbar-actions">
+            <button type="button" class="app-btn app-btn--icon" id="btn-toggle-bal" aria-label="${st.hideBalances ? 'Tampilkan saldo' : 'Sembunyikan saldo'}" title="${st.hideBalances ? 'Tampilkan saldo' : 'Sembunyikan saldo'}">
+              ${renderIcon(st.hideBalances ? 'eyeOff' : 'eye', 16)}
+            </button>
+            <button type="button" class="app-btn app-btn--sim" id="btn-sim-1">
+              ${renderIcon('calendar', 16)} Simulasi +1 Hari
+            </button>
+            <button type="button" class="app-btn" id="btn-sim-7">
+              +7 Hari
+            </button>
+            <button type="button" class="app-btn" id="btn-reset-demo">
+              ${renderIcon('reset', 16)} Reset Demo
+            </button>
+          </div>
+        </header>
+
+        <main id="app-content" tabindex="-1" class="app-workspace">
+          ${viewHtml}
+        </main>
+      </div>
+    </div>
+  `;
+
+  bindWorkspaceEvents(st);
+}
+
+function runSimulatedAction(fn) {
+  const shell = document.getElementById('app-shell');
+  if (shell) shell.classList.add('is-loading');
+  setTimeout(() => {
+    fn();
+    render();
+  }, 140);
+}
+
+function bindWorkspaceEvents(st) {
+  document.querySelectorAll('[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => setView(btn.dataset.nav));
+  });
+  document.querySelectorAll('[data-goto]').forEach((btn) => {
+    btn.addEventListener('click', () => setView(btn.dataset.goto));
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', () => {
+    store.logout();
+    render();
+  });
+
+  document.getElementById('btn-toggle-bal').addEventListener('click', () => {
+    store.toggleHideBalances();
+    render();
+  });
+
+  document.getElementById('btn-sim-1').addEventListener('click', () => {
+    runSimulatedAction(() => {
+      store.simulateDays(1);
+      ui.feedback = { type: 'success', message: 'Simulasi maju 1 hari selesai. Bunga harian BRISKO telah masuk ke saldo.' };
+    });
+  });
+
+  document.getElementById('btn-sim-7').addEventListener('click', () => {
+    runSimulatedAction(() => {
+      store.simulateDays(7);
+      ui.feedback = { type: 'success', message: 'Simulasi maju 7 hari selesai. Bunga berbunga harian BRISKO tercatat di mutasi.' };
+    });
+  });
+
+  document.getElementById('btn-reset-demo').addEventListener('click', async () => {
+    const ok = await askConfirm(
+      'Reset Data Demo',
+      'Seluruh perubahan saldo, rekening baru, dan mutasi akan dikembalikan ke data awal simulasi. Lanjutkan?',
+      'Reset Sekarang'
+    );
+    if (ok) {
+      store.resetDemo();
+      ui.feedback = null;
+      render();
+    }
+  });
+
+  if (ui.view === 'setor') bindSetorView(st);
+  else if (ui.view === 'rekening') bindRekeningView(st);
+  else if (ui.view === 'transfer') bindTransferView();
+  else if (ui.view === 'tagihan') bindTagihanView();
+  else if (ui.view === 'mutasi') bindMutasiView();
+}
+
+function bindSetorView(st) {
+  const form = document.getElementById('deposit-form');
+  if (!form) return;
+  const accSel = document.getElementById('dep-acc');
+  const amtIn = document.getElementById('dep-amt');
+  const prev = document.getElementById('deposit-preview');
+
+  const updatePreview = () => {
+    const acc = st.accounts.find((a) => a.id === accSel.value);
+    const val = Math.max(0, Number(amtIn.value) || 0);
+    if (!acc) return;
+    const nextBal = acc.balance + val;
+    if (acc.product === 'BRISKO') {
+      const curRate = (getBriskoRate(acc.balance) * 100).toFixed(1);
+      const nextRate = (getBriskoRate(nextBal) * 100).toFixed(1);
+      prev.innerHTML = `
+        <div class="summary-row"><dt>Saldo saat ini</dt><dd>${escapeHTML(formatIDR(acc.balance, st.hideBalances))}</dd></div>
+        <div class="summary-row"><dt>Suku bunga sekarang</dt><dd>${curRate}% p.a</dd></div>
+        <div class="summary-row"><dt>Saldo setelah setor</dt><dd>${escapeHTML(formatIDR(nextBal, st.hideBalances))}</dd></div>
+        <div class="summary-row"><dt>Suku bunga setelah setor</dt><dd>${nextRate}% p.a</dd></div>
+      `;
+    } else {
+      prev.innerHTML = `
+        <div class="summary-row"><dt>Saldo giro saat ini</dt><dd>${escapeHTML(formatIDR(acc.balance, st.hideBalances))}</dd></div>
+        <div class="summary-row"><dt>Saldo setelah setor</dt><dd>${escapeHTML(formatIDR(nextBal, st.hideBalances))}</dd></div>
+      `;
+    }
+  };
+
+  form.querySelectorAll('[data-fill-amt]').forEach((b) => {
+    b.addEventListener('click', () => { amtIn.value = b.dataset.fillAmt; clearFieldInvalid(amtIn); updatePreview(); });
+  });
+  form.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
+  accSel.addEventListener('change', updatePreview);
+  amtIn.addEventListener('input', updatePreview);
+  updatePreview();
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    try {
+      store.deposit({
+        accountId: fd.get('accountId'),
+        amount: fd.get('amount'),
+        method: fd.get('method'),
+        channelDetail: fd.get('method')
+      });
+      ui.feedback = { type: 'success', message: `Setoran sebesar ${formatIDR(fd.get('amount'))} melalui ${fd.get('method')} berhasil masuk ke rekening.` };
+      render();
+    } catch (err) {
+      showFormError(form, err.message, amtIn);
+    }
+  });
+}
+
+function bindRekeningView(st) {
+  const hasLiquid = st.accounts.some((a) => a.status === 'Aktif' && ['BRISKO', 'BRISGO'].includes(a.product));
+
+  document.querySelectorAll('[data-settle]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const mode = btn.dataset.settle;
+      const depId = btn.dataset.id;
+      const target = st.accounts.find((a) => a.status === 'Aktif' && ['BRISKO', 'BRISGO'].includes(a.product));
+      if (!target) return;
+      if (mode === 'break') {
+        const ok = await askConfirm(
+          'Pencairan Awal Deposito BRISTO',
+          'Mencairkan deposito sebelum jatuh tempo mengenakan penalti 0,5% dari pokok dan bunga berjalan tidak dibayarkan. Lanjutkan?',
+          'Cairkan Awal'
+        );
+        if (!ok) return;
+      }
+      try {
+        store.settleDeposit({ depositAccountId: depId, targetAccountId: target.id, mode });
+        ui.feedback = { type: 'success', message: mode === 'break' ? 'Deposito dicairkan lebih awal dengan penalti 0,5%.' : 'Deposito jatuh tempo telah dicairkan beserta bunga bersih.' };
+        render();
+      } catch (err) {
+        ui.feedback = { type: 'error', message: err.message };
+        render();
+      }
+    });
+  });
+
+  const form = document.getElementById('open-product-form');
+  const prodSel = document.getElementById('open-prod');
+  const srcWrap = document.getElementById('open-src-wrap');
+  const amtIn = document.getElementById('open-amt');
+  const tenorField = document.getElementById('open-tenor-field');
+  const tenorSel = document.getElementById('open-tenor');
+  const giroField = document.getElementById('open-giro-field');
+  const srcLabel = document.getElementById('open-src-label');
+  const amtLabel = document.getElementById('open-amt-label');
+  const submitBtn = document.getElementById('open-submit');
+  const prev = document.getElementById('open-preview');
+
+  const syncFormUI = () => {
+    const p = prodSel.value;
+    tenorField.hidden = !(p === 'BRISTO' || p === 'BRIKIT');
+    giroField.hidden = p !== 'BRISGO';
+    if (srcWrap) srcWrap.hidden = p === 'BRISKO' && !hasLiquid;
+    if (submitBtn) submitBtn.disabled = !hasLiquid && p !== 'BRISKO';
+    srcLabel.textContent = p === 'BRIKIT' ? 'Rekening tujuan pencairan dana' : 'Rekening sumber dana';
+    amtLabel.textContent = p === 'BRIKIT' ? 'Plafon pinjaman (Rp 5 jt s.d. 200 jt)' : 'Nominal pembukaan (Rp)';
+
+    if (p === 'BRISTO') {
+      tenorSel.innerHTML = `
+        <option value="3">3 bulan (5,5% p.a)</option>
+        <option value="6">6 bulan (6,0% p.a)</option>
+        <option value="9">9 bulan (6,5% p.a)</option>
+        <option value="12" selected>12 bulan (7,0% p.a)</option>
+      `;
+    } else if (p === 'BRIKIT') {
+      tenorSel.innerHTML = `
+        <option value="6">6 bulan (0,85% flat/bln)</option>
+        <option value="12" selected>12 bulan (0,85% flat/bln)</option>
+        <option value="24">24 bulan (0,85% flat/bln)</option>
+        <option value="36">36 bulan (0,85% flat/bln)</option>
+      `;
+    }
+    updateOpenPreview();
+  };
+
+  const updateOpenPreview = () => {
+    const p = prodSel.value;
+    const val = Math.max(0, Number(amtIn.value) || 0);
+    if (p === 'BRISTO') {
+      const m = Number(tenorSel.value) || 12;
+      const r = BRISTO_RATES[m] || 0.07;
+      const gross = val * r * (m / 12);
+      const net = gross * (val > 7_500_000 ? 0.8 : 1);
+      prev.innerHTML = `
+        <div class="summary-row"><dt>Suku bunga</dt><dd>${(r * 100).toFixed(1)}% p.a</dd></div>
+        <div class="summary-row"><dt>Estimasi bunga bersih</dt><dd>${escapeHTML(formatIDR(net))}</dd></div>
+      `;
+    } else if (p === 'BRIKIT') {
+      const m = Number(tenorSel.value) || 12;
+      const prov = val * BRIKIT_PROVISI_RATE;
+      const netDisb = Math.max(0, val - prov - BRIKIT_ADMIN_FEE);
+      const inst = val / m + val * BRIKIT_MONTHLY_RATE;
+      prev.innerHTML = `
+        <div class="summary-row"><dt>Dana cair bersih (potong provisi &amp; admin)</dt><dd>${escapeHTML(formatIDR(netDisb))}</dd></div>
+        <div class="summary-row"><dt>Angsuran tetap per bulan</dt><dd>${escapeHTML(formatIDR(inst))}</dd></div>
+      `;
+    } else {
+      prev.innerHTML = '';
+    }
+  };
+
+  form.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
+  prodSel.addEventListener('change', syncFormUI);
+  tenorSel.addEventListener('change', updateOpenPreview);
+  amtIn.addEventListener('input', updateOpenPreview);
+  syncFormUI();
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    try {
+      const created = store.openAccount({
+        product: fd.get('product'),
+        initialAmount: fd.get('initialAmount'),
+        tenorMonths: fd.get('tenorMonths'),
+        giroType: fd.get('giroType'),
+        sourceAccountId: fd.get('sourceAccountId') || undefined
+      });
+      ui.feedback = { type: 'success', message: `${created.label} (${created.accountNumber}) berhasil dibuat.` };
+      render();
+    } catch (err) {
+      showFormError(form, err.message, amtIn);
+    }
+  });
+}
+
+function bindTransferView() {
+  const form = document.getElementById('transfer-form');
+  if (!form) return;
+  const tfType = document.getElementById('tf-type');
+  const intWrap = document.getElementById('tf-internal-wrap');
+  const extWrap = document.getElementById('tf-ext-wrap');
+
+  form.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
+  tfType.addEventListener('change', () => {
+    const isInt = tfType.value === 'internal';
+    intWrap.hidden = !isInt;
+    extWrap.hidden = isInt;
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    try {
+      store.transfer({
+        fromAccountId: fd.get('fromAccountId'),
+        toType: fd.get('toType'),
+        toAccountId: fd.get('toAccountId'),
+        targetBank: fd.get('targetBank'),
+        targetAccountNumber: fd.get('targetAccountNumber'),
+        targetName: fd.get('targetName'),
+        amount: fd.get('amount'),
+        note: fd.get('note')
+      });
+      ui.feedback = { type: 'success', message: `Transfer sebesar ${formatIDR(fd.get('amount'))} berhasil diproses.` };
+      render();
+    } catch (err) {
+      const target = /rekening dan nama/i.test(err.message)
+        ? document.getElementById('tf-accnum')
+        : document.getElementById('tf-amt');
+      showFormError(form, err.message, target);
+    }
+  });
+}
+
+function bindTagihanView() {
+  const form = document.getElementById('bill-form');
+  if (!form) return;
+  const loanWrap = document.getElementById('bill-loan-wrap');
+  const loanSel = document.getElementById('bill-loan-id');
+  const refIn = document.getElementById('bill-ref');
+  const amtIn = document.getElementById('bill-amt');
+
+  const syncCategory = () => {
+    const checked = form.querySelector('input[name="category"]:checked');
+    const isLoan = checked && checked.value === 'BRIKIT';
+    if (loanWrap) loanWrap.hidden = !isLoan;
+    if (isLoan && loanSel && loanSel.selectedOptions[0]) {
+      refIn.value = loanSel.selectedOptions[0].dataset.ref;
+      amtIn.value = loanSel.selectedOptions[0].dataset.amt;
+    }
+  };
+
+  form.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
+  form.querySelectorAll('input[name="category"]').forEach((r) => r.addEventListener('change', syncCategory));
+  if (loanSel) loanSel.addEventListener('change', syncCategory);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    try {
+      store.payBill({
+        fromAccountId: fd.get('fromAccountId'),
+        category: fd.get('category'),
+        customerRef: fd.get('customerRef'),
+        amount: fd.get('amount'),
+        brikitAccountId: fd.get('brikitAccountId')
+      });
+      ui.feedback = { type: 'success', message: `Pembayaran ${fd.get('category')} sebesar ${formatIDR(fd.get('amount'))} berhasil.` };
+      render();
+    } catch (err) {
+      const target = /pelanggan/i.test(err.message) ? refIn : amtIn;
+      showFormError(form, err.message, target);
+    }
+  });
+}
+
+function bindMutasiView() {
+  const searchEl = document.getElementById('mut-search');
+  const catEl = document.getElementById('mut-cat');
+  const accEl = document.getElementById('mut-acc');
+  const prevBtn = document.getElementById('mut-prev');
+  const nextBtn = document.getElementById('mut-next');
+  const clearBtn = document.getElementById('mut-clear');
+
+  searchEl.addEventListener('input', () => {
+    ui.mutasiFilter.search = searchEl.value;
+    ui.mutasiFilter.page = 1;
+    render();
+    const nextSearch = document.getElementById('mut-search');
+    if (nextSearch) {
+      nextSearch.focus();
+      nextSearch.setSelectionRange(nextSearch.value.length, nextSearch.value.length);
+    }
+  });
+  catEl.addEventListener('change', () => {
+    ui.mutasiFilter.category = catEl.value;
+    ui.mutasiFilter.page = 1;
+    render();
+  });
+  accEl.addEventListener('change', () => {
+    ui.mutasiFilter.accountId = accEl.value;
+    ui.mutasiFilter.page = 1;
+    render();
+  });
+  if (prevBtn) prevBtn.addEventListener('click', () => { ui.mutasiFilter.page -= 1; render(); });
+  if (nextBtn) nextBtn.addEventListener('click', () => { ui.mutasiFilter.page += 1; render(); });
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      ui.mutasiFilter = { search: '', category: 'all', accountId: 'all', page: 1 };
+      render();
+    });
+  }
+}
+
+function render() {
+  const st = store.getState();
+  if (!st.authenticated) renderGate();
+  else renderWorkspace();
+}
+
+render();
+})();
