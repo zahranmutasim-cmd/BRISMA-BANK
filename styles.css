@@ -222,16 +222,22 @@ html {
 .hero-content {
   position: relative;
   z-index: var(--z-raised);
-  max-width: 680px;
+  max-width: 100%;
 }
 
 .hero-content h1 {
-  font-size: var(--text-display);
+  font-size: clamp(1.75rem, 2.9vw, 3.15rem);
   font-weight: 700;
   letter-spacing: var(--tracking-display);
-  line-height: 1.04;
-  max-width: 18ch;
+  line-height: 1.08;
+  max-width: none;
   color: var(--color-field-ink);
+}
+
+@media (min-width: 64rem) {
+  .hero-content h1 {
+    white-space: nowrap;
+  }
 }
 
 .hero-lead {
