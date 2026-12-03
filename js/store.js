@@ -2,16 +2,36 @@
 /**
  * Client-side banking simulation store backed by localStorage for BRISMA Bank.
  * Implements daily compounding (BRISKO), term deposits (BRISTO), giro (BRISGO),
- * digital loans (BRIKIT), deposits, transfers, bill payments, and ledger queries.
+ * digital loans (BRISKET), deposits, transfers, bill payments, and ledger queries.
  */
 
 const STORAGE_KEY = 'brisma_bank_app_v1';
 
 const BRISKO_THRESHOLD = 150_000_000;
 const BRISTO_RATES = { 3: 0.055, 6: 0.06, 9: 0.065, 12: 0.07 };
-const BRIKIT_MONTHLY_RATE = 0.0085;
-const BRIKIT_PROVISI_RATE = 0.01;
-const BRIKIT_ADMIN_FEE = 100_000;
+const BRISKET_CONFIG = {
+  produktif: {
+    label: 'Produktif',
+    min: 10_000_000,
+    max: 250_000_000,
+    tenors: [12, 24, 36, 48],
+    monthlyRate: 0.0075,
+    provisiRate: 0.0075,
+    adminFee: 150_000
+  },
+  konsumtif: {
+    label: 'Konsumtif',
+    min: 5_000_000,
+    max: 100_000_000,
+    tenors: [6, 12, 24, 36],
+    monthlyRate: 0.0095,
+    provisiRate: 0.01,
+    adminFee: 100_000
+  }
+};
+const BRISKET_MONTHLY_RATE = BRISKET_CONFIG.konsumtif.monthlyRate;
+const BRISKET_PROVISI_RATE = BRISKET_CONFIG.konsumtif.provisiRate;
+const BRISKET_ADMIN_FEE = BRISKET_CONFIG.konsumtif.adminFee;
 
 function getBriskoRate(balance) {
   return balance < BRISKO_THRESHOLD ? 0.025 : 0.035;
@@ -429,7 +449,7 @@ function createStore(storage = defaultStorage()) {
     return getState();
   }
 
-  function payBill({ fromAccountId, category, customerRef, amount, brikitAccountId }) {
+  function payBill({ fromAccountId, category, customerRef, amount, brisketAccountId, brikitAccountId }) {
     const val = parseAmount(amount, 'Nominal pembayaran');
     const src = getAccountOrThrow(fromAccountId);
     assertLiquidSource(src);
@@ -440,13 +460,14 @@ function createStore(storage = defaultStorage()) {
     if (!cleanRef) throw new Error('Nomor pelanggan atau referensi wajib diisi.');
 
     let title = `Pembayaran ${category}`;
-    if (category === 'BRIKIT' && brikitAccountId) {
-      const loan = getAccountOrThrow(brikitAccountId);
-      if (loan.product !== 'BRIKIT' || loan.status !== 'Aktif') {
-        throw new Error('Pinjaman BRIKIT aktif tidak ditemukan.');
+    const targetLoanId = brisketAccountId || brikitAccountId;
+    if ((category === 'BRISKET' || category === 'BRIKIT') && targetLoanId) {
+      const loan = getAccountOrThrow(targetLoanId);
+      if ((loan.product !== 'BRISKET' && loan.product !== 'BRIKIT') || loan.status !== 'Aktif') {
+        throw new Error('Pinjaman BRISKET aktif tidak ditemukan.');
       }
       if (val !== loan.monthlyInstallment) {
-        throw new Error(`Nominal angsuran BRIKIT harus sesuai cicilan bulanan sebesar Rp ${loan.monthlyInstallment.toLocaleString('id-ID')}.`);
+        throw new Error(`Nominal angsuran BRISKET harus sesuai cicilan bulanan sebesar Rp ${loan.monthlyInstallment.toLocaleString('id-ID')}.`);
       }
       src.balance -= val;
       loan.remainingInstallments = Math.max(0, loan.remainingInstallments - 1);
@@ -455,7 +476,7 @@ function createStore(storage = defaultStorage()) {
         loan.balance = 0;
         loan.status = 'Lunas';
       }
-      title = `Angsuran Kredit BRIKIT (${loan.accountNumber})`;
+      title = `Angsuran Kredit BRISKET (${loan.accountNumber})`;
     } else {
       src.balance -= val;
       const labels = {
@@ -481,7 +502,7 @@ function createStore(storage = defaultStorage()) {
     return getState();
   }
 
-  function openAccount({ product, initialAmount, tenorMonths = 12, giroType = 'perorangan', sourceAccountId }) {
+  function openAccount({ product, initialAmount, tenorMonths = 12, giroType = 'perorangan', creditType = 'konsumtif', sourceAccountId }) {
     const val = parseAmount(initialAmount, 'Nominal pembukaan');
 
     if (product === 'BRISKO') {
@@ -609,25 +630,30 @@ function createStore(storage = defaultStorage()) {
       return structuredClone(giro);
     }
 
-    if (product === 'BRIKIT') {
-      if (val < 5_000_000 || val > 200_000_000) {
-        throw new Error('Plafon kredit digital BRIKIT harus antara Rp 5.000.000 dan Rp 200.000.000.');
+    if (product === 'BRISKET' || product === 'BRIKIT') {
+      const kind = creditType === 'produktif' ? 'produktif' : 'konsumtif';
+      const cfg = BRISKET_CONFIG[kind];
+      if (val < cfg.min || val > cfg.max) {
+        throw new Error(`Plafon BRISKET ${cfg.label} harus antara Rp ${cfg.min.toLocaleString('id-ID')} dan Rp ${cfg.max.toLocaleString('id-ID')}.`);
       }
       const t = Number(tenorMonths);
-      if (![6, 12, 24, 36].includes(t)) throw new Error('Tenor BRIKIT harus 6, 12, 24, atau 36 bulan.');
+      if (!cfg.tenors.includes(t)) {
+        throw new Error(`Tenor BRISKET ${cfg.label} harus ${cfg.tenors.join(', ')} bulan.`);
+      }
       const dst = getAccountOrThrow(sourceAccountId);
       assertLiquidSource(dst);
 
-      const provisi = Math.round(val * BRIKIT_PROVISI_RATE);
-      const netDisbursement = val - provisi - BRIKIT_ADMIN_FEE;
+      const provisi = Math.round(val * cfg.provisiRate);
+      const netDisbursement = val - provisi - cfg.adminFee;
       const monthlyPrincipal = Math.round(val / t);
-      const monthlyInstallment = Math.round(val / t + val * BRIKIT_MONTHLY_RATE);
+      const monthlyInstallment = Math.round(val / t + val * cfg.monthlyRate);
 
       dst.balance += netDisbursement;
       const loan = {
         id: nextId('acc'),
-        product: 'BRIKIT',
-        label: `Kredit Digital BRIKIT ${t} Bulan`,
+        product: 'BRISKET',
+        creditType: kind,
+        label: `Kredit BRISKET ${cfg.label} ${t} Bulan`,
         accountNumber: makeAccountNumber('440', state.nextSeq),
         balance: val,
         principal: val,
@@ -644,9 +670,9 @@ function createStore(storage = defaultStorage()) {
         type: 'credit',
         category: 'produk',
         accountId: dst.id,
-        product: 'BRIKIT',
-        title: `Pencairan Kredit Digital BRIKIT ${t} Bln`,
-        method: `Provisi 1% + Admin Rp 100 rb dipotong`,
+        product: 'BRISKET',
+        title: `Pencairan Kredit BRISKET ${cfg.label} ${t} Bln`,
+        method: `Provisi ${(cfg.provisiRate * 100).toFixed(2)}% + Admin Rp ${cfg.adminFee.toLocaleString('id-ID')}`,
         amount: netDisbursement,
         balanceAfter: dst.balance
       });
@@ -769,9 +795,10 @@ const api = {
   STORAGE_KEY,
   BRISKO_THRESHOLD,
   BRISTO_RATES,
-  BRIKIT_MONTHLY_RATE,
-  BRIKIT_PROVISI_RATE,
-  BRIKIT_ADMIN_FEE,
+  BRISKET_CONFIG,
+  BRISKET_MONTHLY_RATE,
+  BRISKET_PROVISI_RATE,
+  BRISKET_ADMIN_FEE,
   getBriskoRate,
   createStore
 };

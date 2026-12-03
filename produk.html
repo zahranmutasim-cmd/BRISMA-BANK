@@ -56,7 +56,7 @@
               <a class="prod-tab" data-prod="brisko" href="./produk.html?p=brisko" aria-current="page">Tabungan Brisko</a>
               <a class="prod-tab" data-prod="bristo" href="./produk.html?p=bristo">Deposito Bristo</a>
               <a class="prod-tab" data-prod="brisgo" href="./produk.html?p=brisgo">Giro Brisgo</a>
-              <a class="prod-tab" data-prod="brikit" href="./produk.html?p=brikit">Kredit Brikit</a>
+              <a class="prod-tab" data-prod="brisket" href="./produk.html?p=brisket">Kredit Brisket</a>
             </div>
           </div>
 
@@ -73,6 +73,11 @@
     <section class="detail-workspace">
       <div class="container detail-grid">
         <div>
+          <div id="credit-switcher" class="credit-switcher" role="group" aria-label="Pilih jenis kredit BRISKET" hidden>
+            <button type="button" data-credit="produktif" aria-pressed="true">Kredit Produktif</button>
+            <button type="button" data-credit="konsumtif" aria-pressed="false">Kredit Konsumtif</button>
+          </div>
+
           <div class="spec-tabs" role="tablist" aria-label="Spesifikasi produk">
             <button type="button" role="tab" id="tab-fitur" aria-selected="true" aria-controls="panel-fitur" data-tab="fitur">Detail fitur</button>
             <button type="button" role="tab" id="tab-manfaat" aria-selected="false" aria-controls="panel-manfaat" data-tab="manfaat" tabindex="-1">Manfaat</button>
@@ -138,7 +143,7 @@
             <li><a href="./produk.html?p=brisko">BRISKO Tabungan</a></li>
             <li><a href="./produk.html?p=bristo">BRISTO Deposito</a></li>
             <li><a href="./produk.html?p=brisgo">BRISGO Giro</a></li>
-            <li><a href="./produk.html?p=brikit">BRIKIT Kredit Digital</a></li>
+            <li><a href="./produk.html?p=brisket">BRISKET Kredit Digital</a></li>
           </ul>
         </div>
 
@@ -289,74 +294,170 @@
             'Tidak tercantum dalam Daftar Hitam Nasional (DHN) Bank Indonesia.'
           ],
           ketentuan: [
-            'Saldo minimum giro wajib dijaga: Rp 500.000 untuk rekening Perorangan dan Rp 1.500.000 untuk rekening Usaha.',
+            'Saldo minimum rekening giro : Rp 500.000 untuk Perorangan dan Rp 1.500.000 untuk Badan Usaha.',
             'Penerbitan Cek atau Bilyet Giro kosong berakibat pemblokiran rekening dan pencantuman ke Daftar Hitam Nasional (DHN) Bank Indonesia.',
             'Jasa giro di atas ketentuan perpajakan dikenakan pajak PPh final 20%.'
           ]
         }
       },
-      brikit: {
-        title: 'Kredit Digital BRIKIT',
-        sub: 'Produk kredit digital unggulan untuk kebutuhan nasabah dan modal kerja ringan dengan cicilan tetap.',
-        metrics: [
-          ['Plafon pinjaman', 'Rp 5 jt hingga Rp 200 jt'],
-          ['Pilihan tenor', '6, 12, 24, 36 bulan'],
-          ['Suku bunga flat', 'Mulai 0,85% per bulan'],
-          ['Estimasi proses', '1x24 jam kerja']
-        ],
-        specs: {
-          fitur: [
-            'Plafon pinjaman mulai Rp 5.000.000 hingga Rp 200.000.000 tanpa agunan fisik.',
-            'Pilihan jangka waktu cicilan: 6, 12, 24, atau 36 bulan dengan angsuran tetap setiap bulan.',
-            'Suku bunga flat kompetitif mulai 0,85% per bulan.',
-            'Pencairan dana langsung ke rekening Tabungan BRISKO atau Giro BRISGO.'
-          ],
-          manfaat: [
-            'Solusi pendanaan cepat untuk kebutuhan nasabah maupun tambahan modal kerja ringan.',
-            'Perencanaan keuangan bulanan lebih terjaga karena cicilan bersifat tetap hingga lunas.',
-            'Proses pengajuan digital ringkas dengan rincian biaya transparan di awal.'
-          ],
-          biaya: [
-            'Biaya provisi: 1% dari plafon kredit yang disetujui (dipotong saat pencairan).',
-            'Biaya administrasi pencairan: Rp 100.000.',
-            'Denda keterlambatan angsuran: 0,1% per hari dari nominal angsuran tertunggak.',
-            'Penalti pelunasan dipercepat: 2% dari sisa pokok pinjaman.'
-          ],
-          persyaratan: [
-            'WNI berusia 21 tahun hingga maksimal 55 tahun saat kredit lunas.',
-            'Memiliki e-KTP asli dan NPWP yang masih berlaku.',
-            'Penghasilan tetap minimal Rp 4.000.000 per bulan dengan slip gaji atau mutasi rekening 3 bulan terakhir.',
-            'Lolos verifikasi riwayat kredit SLIK OJK.'
-          ],
-          ketentuan: [
-            'Persetujuan plafon dan tingkat bunga akhir bergantung pada hasil analisis kelayakan kredit BRISMA Bank.',
-            'Riwayat pembayaran angsuran tercatat secara resmi dalam sistem SLIK OJK.'
-          ]
+      brisket: {
+        title: 'Kredit Digital BRISKET',
+        sub: 'Pilih Kredit Produktif untuk modal usaha atau Kredit Konsumtif untuk kebutuhan pribadi.',
+        variants: {
+          produktif: {
+            label: 'Kredit Produktif (Modal Usaha)',
+            sub: 'Pembiayaan modal kerja dan pengembangan aset usaha dengan plafon lebih besar serta bunga ringan.',
+            rateMonthly: 0.0075,
+            provisiRate: 0.0075,
+            adminFee: 150000,
+            minLoan: 10000000,
+            maxLoan: 250000000,
+            defaultLoan: 50000000,
+            tenors: [12, 24, 36, 48],
+            defaultTenor: 24,
+            metrics: [
+              ['Plafon modal kerja', 'Rp 10 jt hingga Rp 250 jt'],
+              ['Pilihan tenor', '12, 24, 36, 48 bulan'],
+              ['Suku bunga flat', '0,75% per bulan'],
+              ['Provisi dan admin', '0,75% dan Rp 150.000']
+            ],
+            specs: {
+              fitur: [
+                'Plafon pembiayaan mulai Rp 10.000.000 hingga Rp 250.000.000 khusus untuk modal kerja, pengadaan stok, atau peralatan usaha.',
+                'Pilihan jangka waktu lebih panjang: 12, 24, 36, hingga 48 bulan dengan angsuran tetap bulanan.',
+                'Suku bunga flat lebih ringan sebesar 0,75% per bulan untuk mendukung arus kas bisnis.',
+                'Dana pencairan disalurkan langsung ke rekening Giro BRISGO atau Tabungan BRISKO milik usaha/pemilik.'
+              ],
+              manfaat: [
+                'Menambah kapasitas produksi dan stok barang dagangan tanpa mengganggu dana operasional harian.',
+                'Proyeksi pengeluaran bisnis terukur karena cicilan bersifat tetap hingga tenor berakhir.',
+                'Skema bunga produktif lebih rendah dibanding pinjaman konsumtif agar margin usaha tetap sehat.'
+              ],
+              biaya: [
+                'Biaya provisi: 0,75% dari plafon kredit yang disetujui (dipotong saat pencairan).',
+                'Biaya administrasi pencairan usaha: Rp 150.000.',
+                'Denda keterlambatan angsuran: 0,1% per hari dari nominal angsuran tertunggak.',
+                'Penalti pelunasan dipercepat: 1,5% dari sisa pokok pinjaman.',
+                'Biaya taksasi dan pengikatan agunan tambahan (khusus plafon di atas Rp 100.000.000) sesuai ketentuan notaris/penilai.'
+              ],
+              persyaratan: [
+                'WNI berusia 21 hingga 60 tahun atau badan usaha aktif yang telah berjalan minimal 1 tahun.',
+                'Memiliki e-KTP pemilik/pengurus yang berwenang serta NPWP pribadi atau NPWP badan usaha.',
+                'Melampirkan legalitas usaha aktif berupa NIB, SIUP, atau Surat Keterangan Usaha (SKU).',
+                'Melampirkan rekening koran atau mutasi rekening usaha selama 6 bulan terakhir dan ringkasan arus kas.',
+                'Untuk pengajuan di atas Rp 100.000.000 wajib melampirkan agunan tambahan (BPKB kendaraan atau SHM/SHGB).',
+                'Lolos verifikasi riwayat kredit SLIK OJK dan survei kelayakan usaha.'
+              ],
+              ketentuan: [
+                'Dana pinjaman wajib digunakan untuk kegiatan usaha produktif dan tidak diperbolehkan untuk keperluan spekulatif atau konsumsi pribadi.',
+                'Persetujuan plafon mempertimbangkan rasio kapasitas bayar arus kas usaha serta nilai agunan bila dipersyaratkan.',
+                'Seluruh riwayat pembayaran angsuran tercatat resmi dalam sistem SLIK OJK.'
+              ]
+            }
+          },
+          konsumtif: {
+            label: 'Kredit Konsumtif (Multiguna)',
+            sub: 'Pinjaman multiguna tanpa agunan fisik untuk kebutuhan pribadi dan keluarga dengan proses cepat.',
+            rateMonthly: 0.0095,
+            provisiRate: 0.01,
+            adminFee: 100000,
+            minLoan: 5000000,
+            maxLoan: 100000000,
+            defaultLoan: 25000000,
+            tenors: [6, 12, 24, 36],
+            defaultTenor: 12,
+            metrics: [
+              ['Plafon multiguna', 'Rp 5 jt hingga Rp 100 jt'],
+              ['Pilihan tenor', '6, 12, 24, 36 bulan'],
+              ['Suku bunga flat', '0,95% per bulan'],
+              ['Agunan fisik', 'Tanpa agunan (KTA)']
+            ],
+            specs: {
+              fitur: [
+                'Plafon pinjaman mulai Rp 5.000.000 hingga Rp 100.000.000 tanpa agunan fisik untuk biaya pendidikan, renovasi rumah, kesehatan, atau kebutuhan rumah tangga.',
+                'Pilihan jangka waktu cicilan: 6, 12, 24, atau 36 bulan dengan angsuran tetap setiap bulan.',
+                'Suku bunga flat 0,95% per bulan sejak pencairan hingga lunas.',
+                'Pencairan cepat langsung ke rekening Tabungan BRISKO setelah verifikasi digital selesai.'
+              ],
+              manfaat: [
+                'Tidak perlu menjaminkan sertifikat properti maupun BPKB kendaraan saat mengajukan pinjaman.',
+                'Estimasi persetujuan dan pencairan 1x24 jam kerja untuk kebutuhan dana mendesak atau terencana.',
+                'Nominal angsuran bulanan sama setiap bulan sehingga mudah diatur dalam anggaran gaji bulanan.'
+              ],
+              biaya: [
+                'Biaya provisi: 1,0% dari plafon kredit yang disetujui (dipotong saat pencairan).',
+                'Biaya administrasi pencairan: Rp 100.000.',
+                'Denda keterlambatan angsuran: 0,1% per hari dari nominal angsuran tertunggak.',
+                'Penalti pelunasan dipercepat: 2,0% dari sisa pokok pinjaman.'
+              ],
+              persyaratan: [
+                'WNI berusia minimal 21 tahun dan maksimal 55 tahun saat kredit lunas.',
+                'Memiliki e-KTP asli yang masih berlaku serta NPWP (wajib untuk pengajuan di atas Rp 50.000.000).',
+                'Karyawan tetap (masa kerja minimal 1 tahun) atau profesional dengan penghasilan minimal Rp 4.000.000 per bulan.',
+                'Melampirkan slip gaji terbaru dan mutasi rekening tabungan 3 bulan terakhir.',
+                'Lolos verifikasi riwayat kredit SLIK OJK.'
+              ],
+              ketentuan: [
+                'Pinjaman ditujukan untuk pembiayaan konsumtif pribadi/keluarga, bukan untuk modal usaha komersial.',
+                'Total kewajiban cicilan maksimal mengikuti rasio kemampuan bayar sebesar 35% dari penghasilan bersih bulanan.',
+                'Riwayat pembayaran angsuran tercatat secara resmi dalam sistem SLIK OJK.'
+              ]
+            }
+          }
         }
       }
     };
 
     const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
     const params = new URLSearchParams(location.search);
-    const key = PRODUCTS[params.get('p')] ? params.get('p') : 'brisko';
+    const rawProd = params.get('p');
+    const normalizedProd = rawProd === 'brikit' ? 'brisket' : rawProd;
+    const key = PRODUCTS[normalizedProd] ? normalizedProd : 'brisko';
     const prod = PRODUCTS[key];
+    let creditType = params.get('type') === 'konsumtif' ? 'konsumtif' : 'produktif';
+
+    const creditSwitcher = document.getElementById('credit-switcher');
+    const creditButtons = Array.from(creditSwitcher.querySelectorAll('button[data-credit]'));
+    creditSwitcher.hidden = key !== 'brisket';
 
     document.title = prod.title + ': BRISMA Bank';
     document.getElementById('product-title').textContent = prod.title;
-    document.getElementById('product-sub').textContent = prod.sub;
 
     document.querySelectorAll('.prod-tab').forEach((a) => {
       if (a.dataset.prod === key) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
 
-    document.getElementById('detail-metrics').innerHTML = prod.metrics
-      .map(([k, v]) => `<div class="detail-metric"><span>${k}</span><strong>${v}</strong></div>`)
-      .join('');
+    function getActiveSpecSource() {
+      return key === 'brisket' ? prod.variants[creditType] : prod;
+    }
 
-    Object.entries(prod.specs).forEach(([tabKey, items]) => {
-      const ul = document.getElementById('list-' + tabKey);
-      ul.innerHTML = items.map((line) => `<li>${line}</li>`).join('');
+    function renderProductDetails() {
+      const src = getActiveSpecSource();
+      document.getElementById('product-sub').textContent = src.sub;
+      document.getElementById('detail-metrics').innerHTML = src.metrics
+        .map(([k, v]) => `<div class="detail-metric"><span>${k}</span><strong>${v}</strong></div>`)
+        .join('');
+
+      Object.entries(src.specs).forEach(([tabKey, items]) => {
+        const ul = document.getElementById('list-' + tabKey);
+        ul.innerHTML = items.map((line) => `<li>${line}</li>`).join('');
+      });
+
+      creditButtons.forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.credit === creditType));
+      });
+    }
+
+    renderProductDetails();
+
+    creditButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (creditType === btn.dataset.credit) return;
+        creditType = btn.dataset.credit;
+        renderProductDetails();
+        mountCalculator();
+      });
     });
 
     const tabButtons = Array.from(document.querySelectorAll('[role="tab"]'));
@@ -387,10 +488,19 @@
     const calcSub = document.getElementById('calc-sub');
     const calcMount = document.getElementById('calc-mount');
 
+    function renderBreakdown(el, steps) {
+      el.innerHTML = `
+        <p class="calc-breakdown__title">Rincian cara perhitungan</p>
+        <ol class="calc-breakdown__list">
+          ${steps.map((s) => `<li>${s}</li>`).join('')}
+        </ol>
+      `;
+    }
+
     function mountCalculator() {
       if (key === 'brisko') {
         calcHeading.textContent = 'Simulasi bunga harian BRISKO';
-        calcSub.textContent = 'Bandingkan pertumbuhan saldo dengan sistem daily compounding.';
+        calcSub.textContent = 'Bandingkan pertumbuhan saldo dengan sistem daily compounding dan rincian pajaknya.';
         calcMount.innerHTML = `
           <div class="field-group">
             <label for="in-bal">Saldo tabungan (Rp)</label>
@@ -405,22 +515,37 @@
             <input id="in-days" type="number" min="1" max="365" value="30">
           </div>
           <dl id="calc-out" class="calc-results"></dl>
+          <div id="calc-breakdown" class="calc-breakdown"></div>
         `;
         const bal = document.getElementById('in-bal');
         const days = document.getElementById('in-days');
         const out = document.getElementById('calc-out');
+        const brk = document.getElementById('calc-breakdown');
         const update = () => {
           const b = Math.max(0, Number(bal.value) || 0);
           const d = Math.min(365, Math.max(1, Number(days.value) || 1));
           const r = b < 150000000 ? 0.025 : 0.035;
           let cur = b;
           for (let i = 0; i < d; i++) cur += cur * (r / 365);
+          const day1 = b * (r / 365);
+          const gross = cur - b;
+          const tax = b > 7500000 ? gross * 0.2 : 0;
+          const net = gross - tax;
           out.innerHTML = `
             <div class="calc-row"><dt>Suku bunga aktif</dt><dd>${(r * 100).toFixed(1)}% p.a</dd></div>
-            <div class="calc-row"><dt>Bunga hari ke-1</dt><dd>${fmt(b * (r / 365))}</dd></div>
-            <div class="calc-row"><dt>Total bunga (${d} hari)</dt><dd>${fmt(cur - b)}</dd></div>
-            <div class="calc-row calc-row--total"><dt>Estimasi saldo akhir</dt><dd>${fmt(cur)}</dd></div>
+            <div class="calc-row"><dt>Bunga kotor hari ke-1</dt><dd>${fmt(day1)}</dd></div>
+            <div class="calc-row"><dt>Bunga kotor (${d} hari)</dt><dd>${fmt(gross)}</dd></div>
+            <div class="calc-row"><dt>Pajak PPh 20%</dt><dd>${fmt(tax)}</dd></div>
+            <div class="calc-row"><dt>Bunga bersih (${d} hari)</dt><dd>${fmt(net)}</dd></div>
+            <div class="calc-row calc-row--total"><dt>Estimasi saldo akhir</dt><dd>${fmt(b + net)}</dd></div>
           `;
+          renderBreakdown(brk, [
+            `<strong>Suku bunga tier:</strong> saldo ${b < 150000000 ? '&lt; Rp 150 jt mendapat 2,5% p.a' : '&ge; Rp 150 jt mendapat 3,5% p.a'}.`,
+            `<strong>Bunga hari ke-1:</strong> ${fmt(b)} &times; (${(r * 100).toFixed(1)}% / 365) = <strong>${fmt(day1)}</strong>.`,
+            `<strong>Bunga kotor ${d} hari:</strong> bunga harian langsung menambah pokok tiap hari (daily compounding) hingga total bunga kotor mencapai <strong>${fmt(gross)}</strong>.`,
+            `<strong>Pajak PPh 20%:</strong> ${b > 7500000 ? `saldo &gt; Rp 7,5 jt sehingga kena 20% &times; ${fmt(gross)} = <strong>${fmt(tax)}</strong>` : 'Rp 0 (bebas PPh karena saldo &le; Rp 7,5 jt)'}.`,
+            `<strong>Saldo akhir bersih:</strong> ${fmt(b)} + (${fmt(gross)} &minus; ${fmt(tax)}) = <strong>${fmt(b + net)}</strong>.`
+          ]);
         };
         calcMount.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { bal.value = b.dataset.v; update(); }));
         bal.addEventListener('input', update);
@@ -428,7 +553,7 @@
         update();
       } else if (key === 'bristo') {
         calcHeading.textContent = 'Simulasi deposito BRISTO';
-        calcSub.textContent = 'Hitung estimasi imbal hasil bersih sesuai pilihan tenor.';
+        calcSub.textContent = 'Hitung imbal hasil kotor, pajak PPh 20%, bunga bersih, dan total terima.';
         calcMount.innerHTML = `
           <div class="field-group">
             <label for="in-dep">Nominal deposito (min. Rp 1.000.000)</label>
@@ -444,10 +569,12 @@
             </select>
           </div>
           <dl id="calc-out" class="calc-results"></dl>
+          <div id="calc-breakdown" class="calc-breakdown"></div>
         `;
         const dep = document.getElementById('in-dep');
         const ten = document.getElementById('in-tenor');
         const out = document.getElementById('calc-out');
+        const brk = document.getElementById('calc-breakdown');
         const rates = { 3: 0.055, 6: 0.06, 9: 0.065, 12: 0.07 };
         const update = () => {
           const a = Math.max(1000000, Number(dep.value) || 1000000);
@@ -463,13 +590,19 @@
             <div class="calc-row"><dt>Bunga bersih</dt><dd>${fmt(netInterest)}</dd></div>
             <div class="calc-row calc-row--total"><dt>Total terima bersih</dt><dd>${fmt(a + netInterest)}</dd></div>
           `;
+          renderBreakdown(brk, [
+            `<strong>Bunga kotor:</strong> ${fmt(a)} &times; ${(r * 100).toFixed(1)}% &times; (${m} / 12 bulan) = <strong>${fmt(gross)}</strong>.`,
+            `<strong>Pajak PPh 20%:</strong> ${a > 7500000 ? `pokok &gt; Rp 7,5 jt sehingga dipotong 20% &times; ${fmt(gross)} = <strong>${fmt(tax)}</strong>` : 'Rp 0 (bebas PPh karena pokok &le; Rp 7,5 jt)'}.`,
+            `<strong>Bunga bersih:</strong> ${fmt(gross)} &minus; ${fmt(tax)} = <strong>${fmt(netInterest)}</strong>.`,
+            `<strong>Total terima saat jatuh tempo:</strong> ${fmt(a)} + ${fmt(netInterest)} = <strong>${fmt(a + netInterest)}</strong>.`
+          ]);
         };
         dep.addEventListener('input', update);
         ten.addEventListener('change', update);
         update();
       } else if (key === 'brisgo') {
         calcHeading.textContent = 'Simulasi giro BRISGO';
-        calcSub.textContent = 'Periksa setoran awal wajib dan estimasi jasa giro bulanan.';
+        calcSub.textContent = 'Periksa saldo minimum wajib, jasa giro kotor, pajak, dan hasil bersih per bulan.';
         calcMount.innerHTML = `
           <div class="field-group">
             <label for="in-type">Jenis nasabah</label>
@@ -483,60 +616,89 @@
             <input id="in-giro" type="number" min="500000" step="500000" value="25000000">
           </div>
           <dl id="calc-out" class="calc-results"></dl>
+          <div id="calc-breakdown" class="calc-breakdown"></div>
         `;
         const tp = document.getElementById('in-type');
         const gb = document.getElementById('in-giro');
         const out = document.getElementById('calc-out');
+        const brk = document.getElementById('calc-breakdown');
         const update = () => {
           const isOrg = tp.value === 'perorangan';
           const b = Math.max(0, Number(gb.value) || 0);
           const init = isOrg ? 500000 : 1000000;
+          const minKeep = isOrg ? 500000 : 1500000;
           const rate = isOrg ? 0.0075 : 0.0125;
           const admin = isOrg ? 25000 : 35000;
-          const jasa = b >= 5000000 ? b * (rate / 12) : 0;
+          const jasaKotor = b >= 5000000 ? b * (rate / 12) : 0;
+          const tax = b > 7500000 && jasaKotor > 0 ? jasaKotor * 0.2 : 0;
+          const jasaBersih = jasaKotor - tax;
+          const penalti = b < minKeep ? 25000 : 0;
           out.innerHTML = `
             <div class="calc-row"><dt>Setoran awal minimal</dt><dd>${fmt(init)}</dd></div>
+            <div class="calc-row"><dt>Saldo minimum wajib</dt><dd>${fmt(minKeep)}</dd></div>
             <div class="calc-row"><dt>Jasa giro</dt><dd>${(rate * 100).toFixed(2)}% p.a</dd></div>
             <div class="calc-row"><dt>Biaya admin bulanan</dt><dd>${fmt(admin)}</dd></div>
-            <div class="calc-row calc-row--total"><dt>Estimasi jasa giro per bulan</dt><dd>${fmt(jasa)}</dd></div>
+            <div class="calc-row"><dt>Jasa giro kotor / bulan</dt><dd>${fmt(jasaKotor)}</dd></div>
+            <div class="calc-row"><dt>Pajak PPh 20%</dt><dd>${fmt(tax)}</dd></div>
+            <div class="calc-row calc-row--total"><dt>Jasa giro bersih / bulan</dt><dd>${fmt(jasaBersih)}</dd></div>
           `;
+          renderBreakdown(brk, [
+            `<strong>Jasa giro kotor:</strong> ${b >= 5000000 ? `${fmt(b)} &times; (${(rate * 100).toFixed(2)}% / 12 bulan) = <strong>${fmt(jasaKotor)}</strong>` : 'Rp 0 (jasa giro baru aktif bila saldo rata-rata &ge; Rp 5.000.000)'}.`,
+            `<strong>Pajak PPh 20%:</strong> ${tax > 0 ? `saldo &gt; Rp 7,5 jt sehingga dipotong 20% &times; ${fmt(jasaKotor)} = <strong>${fmt(tax)}</strong>` : 'Rp 0'}.`,
+            `<strong>Jasa giro bersih:</strong> ${fmt(jasaKotor)} &minus; ${fmt(tax)} = <strong>${fmt(jasaBersih)}</strong>.`,
+            `<strong>Cek saldo minimum (${fmt(minKeep)}):</strong> ${penalti > 0 ? `saldo di bawah minimum, dikenakan penalti <strong>${fmt(penalti)}/bln</strong> di luar biaya admin ${fmt(admin)}` : `saldo memenuhi ketentuan minimum (tanpa penalti), biaya admin tetap ${fmt(admin)}/bln`}.`
+          ]);
         };
         tp.addEventListener('change', update);
         gb.addEventListener('input', update);
         update();
       } else {
-        calcHeading.textContent = 'Simulasi cicilan BRIKIT';
-        calcSub.textContent = 'Hitung angsuran bulanan dan dana pencairan bersih.';
+        const cfg = getActiveSpecSource();
+        calcHeading.textContent = `Simulasi ${cfg.label}`;
+        calcSub.textContent = 'Hitung cicilan pokok, bunga flat per bulan, potongan biaya awal, dan dana cair bersih.';
+        const tenorOptions = cfg.tenors
+          .map((t) => `<option value="${t}" ${t === cfg.defaultTenor ? 'selected' : ''}>${t} bulan</option>`)
+          .join('');
         calcMount.innerHTML = `
           <div class="field-group">
-            <label for="in-loan">Plafon pinjaman (Rp 5 jt sampai Rp 200 jt)</label>
-            <input id="in-loan" type="number" min="5000000" max="200000000" step="1000000" value="30000000">
+            <label for="in-loan">Plafon pinjaman (${fmt(cfg.minLoan)} s.d. ${fmt(cfg.maxLoan)})</label>
+            <input id="in-loan" type="number" min="${cfg.minLoan}" max="${cfg.maxLoan}" step="1000000" value="${cfg.defaultLoan}">
           </div>
           <div class="field-group">
             <label for="in-ltenor">Tenor cicilan</label>
-            <select id="in-ltenor">
-              <option value="6">6 bulan</option>
-              <option value="12" selected>12 bulan</option>
-              <option value="24">24 bulan</option>
-              <option value="36">36 bulan</option>
-            </select>
+            <select id="in-ltenor">${tenorOptions}</select>
           </div>
           <dl id="calc-out" class="calc-results"></dl>
+          <div id="calc-breakdown" class="calc-breakdown"></div>
         `;
         const ln = document.getElementById('in-loan');
         const lt = document.getElementById('in-ltenor');
         const out = document.getElementById('calc-out');
+        const brk = document.getElementById('calc-breakdown');
         const update = () => {
-          const a = Math.min(200000000, Math.max(5000000, Number(ln.value) || 5000000));
+          const a = Math.min(cfg.maxLoan, Math.max(cfg.minLoan, Number(ln.value) || cfg.minLoan));
           const m = Number(lt.value);
-          const cicilan = a / m + a * 0.0085;
-          const prov = a * 0.01;
+          const pokokBln = a / m;
+          const bungaBln = a * cfg.rateMonthly;
+          const cicilan = pokokBln + bungaBln;
+          const prov = a * cfg.provisiRate;
+          const totalPotongan = prov + cfg.adminFee;
+          const danaCair = a - totalPotongan;
           out.innerHTML = `
-            <div class="calc-row"><dt>Bunga flat</dt><dd>0,85% per bulan</dd></div>
-            <div class="calc-row"><dt>Provisi (1%) dan admin</dt><dd>${fmt(prov + 100000)}</dd></div>
-            <div class="calc-row"><dt>Dana cair bersih</dt><dd>${fmt(a - prov - 100000)}</dd></div>
+            <div class="calc-row"><dt>Suku bunga flat</dt><dd>${(cfg.rateMonthly * 100).toFixed(2)}% per bulan</dd></div>
+            <div class="calc-row"><dt>Pokok per bulan</dt><dd>${fmt(pokokBln)}</dd></div>
+            <div class="calc-row"><dt>Bunga flat per bulan</dt><dd>${fmt(bungaBln)}</dd></div>
+            <div class="calc-row"><dt>Provisi (${(cfg.provisiRate * 100).toFixed(2)}%) &amp; admin</dt><dd>${fmt(totalPotongan)}</dd></div>
+            <div class="calc-row"><dt>Dana cair bersih</dt><dd>${fmt(danaCair)}</dd></div>
             <div class="calc-row calc-row--total"><dt>Angsuran per bulan</dt><dd>${fmt(cicilan)}</dd></div>
           `;
+          renderBreakdown(brk, [
+            `<strong>Cicilan pokok/bulan:</strong> ${fmt(a)} / ${m} bulan = <strong>${fmt(pokokBln)}</strong>.`,
+            `<strong>Bunga flat/bulan:</strong> ${fmt(a)} &times; ${(cfg.rateMonthly * 100).toFixed(2)}% = <strong>${fmt(bungaBln)}</strong>.`,
+            `<strong>Total angsuran/bulan:</strong> ${fmt(pokokBln)} + ${fmt(bungaBln)} = <strong>${fmt(cicilan)}</strong>.`,
+            `<strong>Potongan di awal:</strong> Provisi (${fmt(a)} &times; ${(cfg.provisiRate * 100).toFixed(2)}% = ${fmt(prov)}) + Admin ${fmt(cfg.adminFee)} = <strong>${fmt(totalPotongan)}</strong>.`,
+            `<strong>Dana cair bersih diterima:</strong> ${fmt(a)} &minus; ${fmt(totalPotongan)} = <strong>${fmt(danaCair)}</strong>.`
+          ]);
         };
         ln.addEventListener('input', update);
         lt.addEventListener('change', update);

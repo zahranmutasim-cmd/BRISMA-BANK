@@ -6,9 +6,7 @@
     createStore,
     getBriskoRate,
     BRISTO_RATES,
-    BRIKIT_MONTHLY_RATE,
-    BRIKIT_PROVISI_RATE,
-    BRIKIT_ADMIN_FEE
+    BRISKET_CONFIG
   } = globalThis.BrismaStore;
   const { renderPortfolioBar, renderCashflowChart } = globalThis.BrismaCharts;
 
@@ -115,7 +113,7 @@ function renderGate() {
             <p>Simulasi perbankan desktop BRISMA Bank dengan bunga harian daily compounding, deposito, giro, dan kredit digital tanpa perlu upload dokumen.</p>
             <ul class="gate-points">
               <li>${renderIcon('check', 16)} Tabungan BRISKO cair bunga setiap hari</li>
-              <li>${renderIcon('check', 16)} Deposito BRISTO, Giro BRISGO, dan Kredit BRIKIT</li>
+              <li>${renderIcon('check', 16)} Deposito BRISTO, Giro BRISGO, dan Kredit BRISKET</li>
               <li>${renderIcon('check', 16)} Setor dana, transfer, dan bayar tagihan tersimpan otomatis</li>
             </ul>
           </div>
@@ -401,7 +399,7 @@ function renderRekening(st) {
       extra += `, Bunga aktif ${(getBriskoRate(acc.balance) * 100).toFixed(1)}% p.a`;
     } else if (acc.product === 'BRISTO') {
       extra += `, Bunga ${(acc.rateAnnual * 100).toFixed(1)}% p.a, Jatuh tempo ${formatDateID(acc.maturityDate)}`;
-    } else if (acc.product === 'BRIKIT') {
+    } else if (acc.product === 'BRISKET' || acc.product === 'BRIKIT') {
       extra += `, Sisa ${acc.remainingInstallments} dari ${acc.tenorMonths} bln, Cicilan ${formatIDR(acc.monthlyInstallment, st.hideBalances)}/bln`;
     }
 
@@ -417,7 +415,7 @@ function renderRekening(st) {
       } else {
         actions = `<span class="field-help">Buka Tabungan BRISKO atau Giro BRISGO terlebih dahulu untuk tujuan pencairan deposito.</span>`;
       }
-    } else if (acc.status === 'Aktif' && acc.product === 'BRIKIT') {
+    } else if (acc.status === 'Aktif' && (acc.product === 'BRISKET' || acc.product === 'BRIKIT')) {
       actions = `<button type="button" class="app-btn" data-goto="tagihan">Bayar Angsuran</button>`;
     }
 
@@ -460,7 +458,7 @@ function renderRekening(st) {
               <option value="BRISKO">Tabungan BRISKO (min. Rp 100 rb)</option>
               <option value="BRISTO">Deposito BRISTO (min. Rp 1 jt)</option>
               <option value="BRISGO">Giro BRISGO (min. Rp 500 rb)</option>
-              <option value="BRIKIT">Kredit Digital BRIKIT (Rp 5 jt s.d. 200 jt)</option>
+              <option value="BRISKET">Kredit Digital BRISKET (Produktif &amp; Konsumtif)</option>
             </select>
           </div>
 
@@ -489,6 +487,14 @@ function renderRekening(st) {
             <select id="open-giro" name="giroType">
               <option value="perorangan">Perorangan (min. Rp 500.000)</option>
               <option value="usaha">Badan usaha (min. Rp 1.000.000)</option>
+            </select>
+          </div>
+
+          <div class="field" id="open-credit-field" hidden>
+            <label for="open-credit-type">Jenis kredit BRISKET</label>
+            <select id="open-credit-type" name="creditType">
+              <option value="produktif">Kredit Produktif (Modal Usaha, 0,75%/bln)</option>
+              <option value="konsumtif">Kredit Konsumtif (Multiguna, 0,95%/bln)</option>
             </select>
           </div>
 
@@ -669,7 +675,7 @@ function renderTransfer(st) {
 function renderTagihan(st) {
   const liquid = st.accounts.filter((a) => a.status === 'Aktif' && ['BRISKO', 'BRISGO'].includes(a.product));
   if (!liquid.length) return renderNoLiquidEmpty('Bayar Tagihan');
-  const loans = st.accounts.filter((a) => a.status === 'Aktif' && a.product === 'BRIKIT');
+  const loans = st.accounts.filter((a) => a.status === 'Aktif' && (a.product === 'BRISKET' || a.product === 'BRIKIT'));
   const srcOptions = liquid
     .map((a) => `<option value="${a.id}">${escapeHTML(a.label)} (${escapeHTML(a.accountNumber)}), ${escapeHTML(formatIDR(a.balance, st.hideBalances))}</option>`)
     .join('');
@@ -709,8 +715,8 @@ function renderTagihan(st) {
               </div>
               ${loans.length ? `
                 <div class="method-option">
-                  <input type="radio" name="category" id="b-brikit" value="BRIKIT">
-                  <label for="b-brikit">${renderIcon('card', 16)} Angsuran BRIKIT</label>
+                  <input type="radio" name="category" id="b-brisket" value="BRISKET">
+                  <label for="b-brisket">${renderIcon('card', 16)} Angsuran BRISKET</label>
                 </div>
               ` : ''}
             </div>
@@ -718,8 +724,8 @@ function renderTagihan(st) {
 
           ${loans.length ? `
             <div class="field" id="bill-loan-wrap" hidden>
-              <label for="bill-loan-id">Pilih pinjaman BRIKIT</label>
-              <select id="bill-loan-id" name="brikitAccountId">${loanOptions}</select>
+              <label for="bill-loan-id">Pilih pinjaman BRISKET</label>
+              <select id="bill-loan-id" name="brisketAccountId">${loanOptions}</select>
             </div>
           ` : ''}
 
@@ -745,7 +751,7 @@ function renderTagihan(st) {
 
       <aside class="panel panel--tinted">
         <div class="panel-head">
-          <h3>Status Pinjaman BRIKIT</h3>
+          <h3>Status Pinjaman BRISKET</h3>
         </div>
         ${loans.length ? `
           <dl class="summary-dl">
@@ -759,8 +765,8 @@ function renderTagihan(st) {
         ` : `
           <div class="empty-state">
             ${renderIcon('card', 24)}
-            <p>Anda belum memiliki pinjaman BRIKIT aktif.</p>
-            <button type="button" class="app-btn" data-goto="rekening">Ajukan BRIKIT</button>
+            <p>Anda belum memiliki pinjaman BRISKET aktif.</p>
+            <button type="button" class="app-btn" data-goto="rekening">Ajukan BRISKET</button>
           </div>
         `}
       </aside>
@@ -1095,6 +1101,8 @@ function bindRekeningView(st) {
   const tenorField = document.getElementById('open-tenor-field');
   const tenorSel = document.getElementById('open-tenor');
   const giroField = document.getElementById('open-giro-field');
+  const creditField = document.getElementById('open-credit-field');
+  const creditSel = document.getElementById('open-credit-type');
   const srcLabel = document.getElementById('open-src-label');
   const amtLabel = document.getElementById('open-amt-label');
   const submitBtn = document.getElementById('open-submit');
@@ -1102,12 +1110,17 @@ function bindRekeningView(st) {
 
   const syncFormUI = () => {
     const p = prodSel.value;
-    tenorField.hidden = !(p === 'BRISTO' || p === 'BRIKIT');
+    const cKind = creditSel ? (creditSel.value === 'produktif' ? 'produktif' : 'konsumtif') : 'konsumtif';
+    const cCfg = BRISKET_CONFIG[cKind];
+    tenorField.hidden = !(p === 'BRISTO' || p === 'BRISKET');
     giroField.hidden = p !== 'BRISGO';
+    if (creditField) creditField.hidden = p !== 'BRISKET';
     if (srcWrap) srcWrap.hidden = p === 'BRISKO' && !hasLiquid;
     if (submitBtn) submitBtn.disabled = !hasLiquid && p !== 'BRISKO';
-    srcLabel.textContent = p === 'BRIKIT' ? 'Rekening tujuan pencairan dana' : 'Rekening sumber dana';
-    amtLabel.textContent = p === 'BRIKIT' ? 'Plafon pinjaman (Rp 5 jt s.d. 200 jt)' : 'Nominal pembukaan (Rp)';
+    srcLabel.textContent = p === 'BRISKET' ? 'Rekening tujuan pencairan dana' : 'Rekening sumber dana';
+    amtLabel.textContent = p === 'BRISKET'
+      ? `Plafon BRISKET ${cCfg.label} (${formatIDR(cCfg.min)} s.d. ${formatIDR(cCfg.max)})`
+      : 'Nominal pembukaan (Rp)';
 
     if (p === 'BRISTO') {
       tenorSel.innerHTML = `
@@ -1116,13 +1129,11 @@ function bindRekeningView(st) {
         <option value="9">9 bulan (6,5% p.a)</option>
         <option value="12" selected>12 bulan (7,0% p.a)</option>
       `;
-    } else if (p === 'BRIKIT') {
-      tenorSel.innerHTML = `
-        <option value="6">6 bulan (0,85% flat/bln)</option>
-        <option value="12" selected>12 bulan (0,85% flat/bln)</option>
-        <option value="24">24 bulan (0,85% flat/bln)</option>
-        <option value="36">36 bulan (0,85% flat/bln)</option>
-      `;
+    } else if (p === 'BRISKET') {
+      const ratePct = (cCfg.monthlyRate * 100).toFixed(2).replace('.', ',');
+      tenorSel.innerHTML = cCfg.tenors
+        .map((t, idx) => `<option value="${t}" ${idx === 1 ? 'selected' : ''}>${t} bulan (${ratePct}% flat/bln)</option>`)
+        .join('');
     }
     updateOpenPreview();
   };
@@ -1134,18 +1145,27 @@ function bindRekeningView(st) {
       const m = Number(tenorSel.value) || 12;
       const r = BRISTO_RATES[m] || 0.07;
       const gross = val * r * (m / 12);
-      const net = gross * (val > 7_500_000 ? 0.8 : 1);
+      const tax = val > 7_500_000 ? gross * 0.2 : 0;
+      const net = gross - tax;
       prev.innerHTML = `
         <div class="summary-row"><dt>Suku bunga</dt><dd>${(r * 100).toFixed(1)}% p.a</dd></div>
-        <div class="summary-row"><dt>Estimasi bunga bersih</dt><dd>${escapeHTML(formatIDR(net))}</dd></div>
+        <div class="summary-row"><dt>Bunga kotor</dt><dd>${escapeHTML(formatIDR(gross))}</dd></div>
+        <div class="summary-row"><dt>Pajak PPh 20%</dt><dd>${escapeHTML(formatIDR(tax))}</dd></div>
+        <div class="summary-row"><dt>Bunga bersih</dt><dd>${escapeHTML(formatIDR(net))}</dd></div>
       `;
-    } else if (p === 'BRIKIT') {
-      const m = Number(tenorSel.value) || 12;
-      const prov = val * BRIKIT_PROVISI_RATE;
-      const netDisb = Math.max(0, val - prov - BRIKIT_ADMIN_FEE);
-      const inst = val / m + val * BRIKIT_MONTHLY_RATE;
+    } else if (p === 'BRISKET') {
+      const cKind = creditSel ? (creditSel.value === 'produktif' ? 'produktif' : 'konsumtif') : 'konsumtif';
+      const cCfg = BRISKET_CONFIG[cKind];
+      const m = Number(tenorSel.value) || cCfg.tenors[0];
+      const prov = val * cCfg.provisiRate;
+      const netDisb = Math.max(0, val - prov - cCfg.adminFee);
+      const pokokBln = val / m;
+      const bungaBln = val * cCfg.monthlyRate;
+      const inst = pokokBln + bungaBln;
       prev.innerHTML = `
-        <div class="summary-row"><dt>Dana cair bersih (potong provisi &amp; admin)</dt><dd>${escapeHTML(formatIDR(netDisb))}</dd></div>
+        <div class="summary-row"><dt>Pokok + bunga flat/bln</dt><dd>${escapeHTML(formatIDR(pokokBln))} + ${escapeHTML(formatIDR(bungaBln))}</dd></div>
+        <div class="summary-row"><dt>Potongan provisi &amp; admin</dt><dd>${escapeHTML(formatIDR(prov + cCfg.adminFee))}</dd></div>
+        <div class="summary-row"><dt>Dana cair bersih</dt><dd>${escapeHTML(formatIDR(netDisb))}</dd></div>
         <div class="summary-row"><dt>Angsuran tetap per bulan</dt><dd>${escapeHTML(formatIDR(inst))}</dd></div>
       `;
     } else {
@@ -1155,6 +1175,7 @@ function bindRekeningView(st) {
 
   form.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
   prodSel.addEventListener('change', syncFormUI);
+  if (creditSel) creditSel.addEventListener('change', syncFormUI);
   tenorSel.addEventListener('change', updateOpenPreview);
   amtIn.addEventListener('input', updateOpenPreview);
   syncFormUI();
@@ -1168,6 +1189,7 @@ function bindRekeningView(st) {
         initialAmount: fd.get('initialAmount'),
         tenorMonths: fd.get('tenorMonths'),
         giroType: fd.get('giroType'),
+        creditType: fd.get('creditType'),
         sourceAccountId: fd.get('sourceAccountId') || undefined
       });
       ui.feedback = { type: 'success', message: `${created.label} (${created.accountNumber}) berhasil dibuat.` };
@@ -1227,7 +1249,7 @@ function bindTagihanView() {
 
   const syncCategory = () => {
     const checked = form.querySelector('input[name="category"]:checked');
-    const isLoan = checked && checked.value === 'BRIKIT';
+    const isLoan = checked && checked.value === 'BRISKET';
     if (loanWrap) loanWrap.hidden = !isLoan;
     if (isLoan && loanSel && loanSel.selectedOptions[0]) {
       refIn.value = loanSel.selectedOptions[0].dataset.ref;
@@ -1248,7 +1270,7 @@ function bindTagihanView() {
         category: fd.get('category'),
         customerRef: fd.get('customerRef'),
         amount: fd.get('amount'),
-        brikitAccountId: fd.get('brikitAccountId')
+        brisketAccountId: fd.get('brisketAccountId')
       });
       ui.feedback = { type: 'success', message: `Pembayaran ${fd.get('category')} sebesar ${formatIDR(fd.get('amount'))} berhasil.` };
       render();

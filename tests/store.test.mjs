@@ -25,7 +25,7 @@ test('icons registry contains every required Lucide-style SVG icon with consiste
   }
 });
 
-const { createStore, getBriskoRate, BRISTO_RATES, BRIKIT_MONTHLY_RATE } = require('../js/store.js');
+const { createStore, getBriskoRate, BRISTO_RATES, BRISKET_CONFIG, BRISKET_MONTHLY_RATE } = require('../js/store.js');
 
 function createMemoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -113,8 +113,9 @@ test('BRISTO opening, maturity tax > 7.5jt, and early break 0.5% penalty', () =>
   assert.equal(Math.round(balAfterBreak - balBeforeBreak), 2000000 - 10000);
 });
 
-test('BRISGO minimums, BRIKIT loan net disbursement, and bill payment', () => {
-  assert.equal(BRIKIT_MONTHLY_RATE, 0.0085);
+test('BRISGO minimums, BRISKET produktif/konsumtif net disbursement, and bill payment', () => {
+  assert.equal(BRISKET_CONFIG.produktif.monthlyRate, 0.0075);
+  assert.equal(BRISKET_MONTHLY_RATE, 0.0095);
   const store = createStore(createMemoryStorage());
   store.loginDemo();
   const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
@@ -126,23 +127,34 @@ test('BRISGO minimums, BRIKIT loan net disbursement, and bill payment', () => {
     sourceAccountId: brisko.id
   }), /minimal/i);
 
+  const loanProd = store.openAccount({
+    product: 'BRISKET',
+    creditType: 'produktif',
+    initialAmount: 20000000,
+    tenorMonths: 24,
+    sourceAccountId: brisko.id
+  });
+  assert.equal(loanProd.creditType, 'produktif');
+  assert.equal(loanProd.netDisbursement, 20000000 - Math.round(20000000 * 0.0075) - 150000);
+
   const loan = store.openAccount({
-    product: 'BRIKIT',
+    product: 'BRISKET',
+    creditType: 'konsumtif',
     initialAmount: 10000000,
     tenorMonths: 12,
     sourceAccountId: brisko.id
   });
   assert.equal(loan.remainingInstallments, 12);
-  const expectedInstallment = Math.round(10000000 / 12 + 10000000 * 0.0085);
+  const expectedInstallment = Math.round(10000000 / 12 + 10000000 * 0.0095);
   assert.equal(loan.monthlyInstallment, expectedInstallment);
 
   const balBeforePay = store.getState().accounts.find((a) => a.id === brisko.id).balance;
   store.payBill({
     fromAccountId: brisko.id,
-    category: 'BRIKIT',
+    category: 'BRISKET',
     customerRef: loan.accountNumber,
     amount: expectedInstallment,
-    brikitAccountId: loan.id
+    brisketAccountId: loan.id
   });
   const balAfterPay = store.getState().accounts.find((a) => a.id === brisko.id).balance;
   assert.equal(Math.round(balBeforePay - balAfterPay), expectedInstallment);
@@ -208,7 +220,7 @@ test('renderCashflowChart outputs zero-baseline grouped bar SVG and handles empt
   assert.match(emptyHtml, /Belum ada transaksi/);
 });
 
-test('BRIKIT payBill rejects underpayment and store recovers when authenticated lacks customer', () => {
+test('BRISKET payBill rejects underpayment and store recovers when authenticated lacks customer', () => {
   const broken = createMemoryStorage({
     brisma_bank_app_v1: JSON.stringify({ version: 1, authenticated: true, accounts: [], transactions: [] })
   });
@@ -219,7 +231,8 @@ test('BRIKIT payBill rejects underpayment and store recovers when authenticated 
   store.loginDemo();
   const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
   const loan = store.openAccount({
-    product: 'BRIKIT',
+    product: 'BRISKET',
+    creditType: 'konsumtif',
     initialAmount: 12000000,
     tenorMonths: 12,
     sourceAccountId: brisko.id
@@ -227,10 +240,10 @@ test('BRIKIT payBill rejects underpayment and store recovers when authenticated 
 
   assert.throws(() => store.payBill({
     fromAccountId: brisko.id,
-    category: 'BRIKIT',
+    category: 'BRISKET',
     customerRef: loan.accountNumber,
     amount: 1000,
-    brikitAccountId: loan.id
+    brisketAccountId: loan.id
   }), /angsuran/i);
 
   assert.equal(store.getState().accounts.find((a) => a.id === loan.id).remainingInstallments, 12);
