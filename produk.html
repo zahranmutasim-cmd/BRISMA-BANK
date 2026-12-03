@@ -289,6 +289,7 @@
             'Tidak tercantum dalam Daftar Hitam Nasional (DHN) Bank Indonesia.'
           ],
           ketentuan: [
+            'Saldo minimum giro wajib dijaga: Rp 500.000 untuk rekening Perorangan dan Rp 1.500.000 untuk rekening Usaha.',
             'Penerbitan Cek atau Bilyet Giro kosong berakibat pemblokiran rekening dan pencantuman ke Daftar Hitam Nasional (DHN) Bank Indonesia.',
             'Jasa giro di atas ketentuan perpajakan dikenakan pajak PPh final 20%.'
           ]
@@ -454,11 +455,13 @@
           const r = rates[m];
           const gross = a * r * (m / 12);
           const tax = a > 7500000 ? gross * 0.2 : 0;
+          const netInterest = gross - tax;
           out.innerHTML = `
             <div class="calc-row"><dt>Suku bunga</dt><dd>${(r * 100).toFixed(1)}% p.a</dd></div>
             <div class="calc-row"><dt>Bunga kotor</dt><dd>${fmt(gross)}</dd></div>
             <div class="calc-row"><dt>Pajak PPh 20%</dt><dd>${fmt(tax)}</dd></div>
-            <div class="calc-row calc-row--total"><dt>Total terima bersih</dt><dd>${fmt(a + gross - tax)}</dd></div>
+            <div class="calc-row"><dt>Bunga bersih</dt><dd>${fmt(netInterest)}</dd></div>
+            <div class="calc-row calc-row--total"><dt>Total terima bersih</dt><dd>${fmt(a + netInterest)}</dd></div>
           `;
         };
         dep.addEventListener('input', update);
