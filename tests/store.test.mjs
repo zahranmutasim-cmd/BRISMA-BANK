@@ -295,9 +295,20 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
   const handlers = {};
   const btnDemo = { ...dummyEl, addEventListener: (ev, fn) => { handlers.demo = fn; } };
   const btnNavRek = { ...dummyEl, dataset: { nav: 'rekening' }, addEventListener: (ev, fn) => { handlers.navRek = fn; } };
+  const btnNavBill = { ...dummyEl, dataset: { nav: 'tagihan' }, addEventListener: (ev, fn) => { handlers.navBill = fn; } };
+  const billForm = {
+    ...dummyEl,
+    id: 'bill-form',
+    addEventListener: (ev, fn) => { if (ev === 'submit') handlers.billSubmit = fn; }
+  };
   const fakeDoc = {
-    getElementById: (id) => (id === 'app-root' ? rootEl : id === 'btn-demo-login' ? btnDemo : dummyEl),
-    querySelectorAll: (sel) => (sel === '[data-nav]' ? [btnNavRek] : []),
+    getElementById: (id) => (
+      id === 'app-root' ? rootEl
+        : id === 'btn-demo-login' ? btnDemo
+          : id === 'bill-form' ? billForm
+            : dummyEl
+    ),
+    querySelectorAll: (sel) => (sel === '[data-nav]' ? [btnNavRek, btnNavBill] : []),
     querySelector: () => dummyEl
   };
   const mem = createMemoryStorage();
@@ -311,8 +322,18 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
     document: fakeDoc,
     URL,
     URLSearchParams,
-    FormData: class {},
-    setTimeout,
+    FormData: class {
+      constructor() {
+        this.map = {
+          fromAccountId: 'acc-brisko-1',
+          category: 'PLN',
+          customerRef: '538190024112',
+          amount: '350000'
+        };
+      }
+      get(k) { return this.map[k] ?? null; }
+    },
+    setTimeout: () => 0,
     structuredClone
   });
   ctx.globalThis = ctx;
@@ -338,6 +359,15 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
   assert.match(rootEl.innerHTML, /Data Profil Nasabah/);
   assert.match(rootEl.innerHTML, /Sri Wahyuni/);
   assert.match(rootEl.innerHTML, /Manajer Operasional/);
+
+  assert.ok(handlers.navBill, 'tagihan nav button handler attached');
+  handlers.navBill();
+  assert.ok(handlers.billSubmit, 'bill form submit handler attached');
+  handlers.billSubmit({ preventDefault() {} });
+  assert.match(rootEl.innerHTML, /id="app-toast"/);
+  assert.match(rootEl.innerHTML, /Pembayaran Berhasil/);
+  assert.match(rootEl.innerHTML, /toast-check/);
+  assert.match(rootEl.innerHTML, /Rp 350\.000/);
 });
 
 test('registerCustomer validates KYC fields (16-digit NIK, mandatory fields, optional NPWP)', () => {

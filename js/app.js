@@ -26,9 +26,29 @@ const VIEWS = [
 const ui = {
   view: getInitialView(),
   feedback: null,
+  toast: null,
+  toastSeq: 0,
   gateDraft: null,
   mutasiFilter: { search: '', category: 'all', accountId: 'all', page: 1 }
 };
+
+function pushToast(title, detail, amount = null) {
+  ui.toastSeq += 1;
+  const seq = ui.toastSeq;
+  ui.toast = { title, detail, amount };
+  setTimeout(() => {
+    if (ui.toastSeq === seq && ui.toast) {
+      ui.toast = null;
+      const el = document.getElementById('app-toast');
+      if (el) {
+        el.classList.add('is-leaving');
+        setTimeout(() => {
+          if (ui.toastSeq === seq && el.parentNode) el.remove();
+        }, 220);
+      }
+    }
+  }, 4500);
+}
 
 function getInitialView() {
   const p = new URLSearchParams(location.search).get('view');
@@ -362,7 +382,9 @@ function renderGate() {
     document.getElementById('btn-teller-confirm').addEventListener('click', () => {
       ui.gateDraft = null;
       store.confirmTellerDeposit();
-      ui.feedback = { type: 'success', message: 'Setoran awal berhasil diterima Teller cabang. Rekening Anda telah aktif!' };
+      const msg = 'Setoran awal berhasil diterima Teller cabang. Rekening Anda telah aktif!';
+      ui.feedback = { type: 'success', message: msg };
+      pushToast('Rekening Berhasil Dibuka', msg, pending.initialDeposit);
       render();
     });
     document.getElementById('btn-teller-cancel').addEventListener('click', () => {
@@ -1077,8 +1099,33 @@ function renderMutasi(st) {
 
 function renderFeedbackBanner() {
   if (!ui.feedback) return `<div class="form-feedback" aria-live="polite"></div>`;
-  const cls = ui.feedback.type === 'error' ? 'is-error' : 'is-success';
-  return `<div class="form-feedback ${cls}" role="status" aria-live="polite">${escapeHTML(ui.feedback.message)}</div>`;
+  if (ui.feedback.type === 'error') {
+    return `<div class="form-feedback is-error" role="status" aria-live="polite">${escapeHTML(ui.feedback.message)}</div>`;
+  }
+  return `<div class="form-feedback is-success" role="status" aria-live="polite">${renderIcon('check', 16)} <span>${escapeHTML(ui.feedback.message)}</span></div>`;
+}
+
+function renderToast() {
+  if (!ui.toast) return '';
+  return `
+    <div id="app-toast" class="app-toast" role="status" aria-live="polite">
+      <div class="app-toast__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle class="toast-ring" cx="12" cy="12" r="10"/>
+          <path class="toast-check" d="m8 12.5 2.8 2.8 5.4-5.6"/>
+        </svg>
+      </div>
+      <div class="app-toast__body">
+        <strong>${escapeHTML(ui.toast.title)}</strong>
+        <p>${escapeHTML(ui.toast.detail)}</p>
+        ${ui.toast.amount ? `<span class="app-toast__amt">${escapeHTML(formatIDR(ui.toast.amount))}</span>` : ''}
+      </div>
+      <button type="button" class="app-toast__close" id="btn-toast-close" aria-label="Tutup notifikasi">
+        ${renderIcon('x', 16)}
+      </button>
+      <span class="app-toast__bar" aria-hidden="true"></span>
+    </div>
+  `;
 }
 
 function renderWorkspace() {
@@ -1162,6 +1209,7 @@ function renderWorkspace() {
         </main>
       </div>
     </div>
+    ${renderToast()}
   `;
 
   bindWorkspaceEvents(st);
@@ -1177,6 +1225,19 @@ function runSimulatedAction(fn) {
 }
 
 function bindWorkspaceEvents(st) {
+  const closeToast = document.getElementById('btn-toast-close');
+  if (closeToast) {
+    closeToast.addEventListener('click', () => {
+      ui.toastSeq += 1;
+      ui.toast = null;
+      const el = document.getElementById('app-toast');
+      if (el) {
+        el.classList.add('is-leaving');
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 220);
+      }
+    });
+  }
+
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => setView(btn.dataset.nav));
   });
@@ -1185,6 +1246,9 @@ function bindWorkspaceEvents(st) {
   });
 
   document.getElementById('btn-logout').addEventListener('click', () => {
+    ui.toastSeq += 1;
+    ui.toast = null;
+    ui.feedback = null;
     store.logout();
     render();
   });
@@ -1275,7 +1339,9 @@ function bindSetorView(st) {
         method: fd.get('method'),
         channelDetail: fd.get('method')
       });
-      ui.feedback = { type: 'success', message: `Setoran sebesar ${formatIDR(fd.get('amount'))} melalui ${fd.get('method')} berhasil masuk ke rekening.` };
+      const msg = `Setoran sebesar ${formatIDR(fd.get('amount'))} melalui ${fd.get('method')} berhasil masuk ke rekening.`;
+      ui.feedback = { type: 'success', message: msg };
+      pushToast('Setoran Dana Berhasil', `Masuk ke rekening via ${fd.get('method')}`, Number(fd.get('amount')));
       render();
     } catch (err) {
       showFormError(form, err.message, amtIn);
@@ -1302,7 +1368,9 @@ function bindRekeningView(st) {
       }
       try {
         store.settleDeposit({ depositAccountId: depId, targetAccountId: target.id, mode });
-        ui.feedback = { type: 'success', message: mode === 'break' ? 'Deposito dicairkan lebih awal dengan penalti 0,5%.' : 'Deposito jatuh tempo telah dicairkan beserta bunga bersih.' };
+        const settleMsg = mode === 'break' ? 'Deposito dicairkan lebih awal dengan penalti 0,5%.' : 'Deposito jatuh tempo telah dicairkan beserta bunga bersih.';
+        ui.feedback = { type: 'success', message: settleMsg };
+        pushToast('Pencairan Deposito Berhasil', settleMsg);
         render();
       } catch (err) {
         ui.feedback = { type: 'error', message: err.message };
@@ -1409,7 +1477,9 @@ function bindRekeningView(st) {
         creditType: fd.get('creditType'),
         sourceAccountId: fd.get('sourceAccountId') || undefined
       });
-      ui.feedback = { type: 'success', message: `${created.label} (${created.accountNumber}) berhasil dibuat.` };
+      const openMsg = `${created.label} (${created.accountNumber}) berhasil dibuat.`;
+      ui.feedback = { type: 'success', message: openMsg };
+      pushToast('Produk Berhasil Dibuka', openMsg, created.balance);
       render();
     } catch (err) {
       showFormError(form, err.message, amtIn);
@@ -1445,7 +1515,9 @@ function bindTransferView() {
         amount: fd.get('amount'),
         note: fd.get('note')
       });
-      ui.feedback = { type: 'success', message: `Transfer sebesar ${formatIDR(fd.get('amount'))} berhasil diproses.` };
+      const tfMsg = `Transfer sebesar ${formatIDR(fd.get('amount'))} berhasil diproses.`;
+      ui.feedback = { type: 'success', message: tfMsg };
+      pushToast('Transfer Berhasil', tfMsg, Number(fd.get('amount')));
       render();
     } catch (err) {
       const target = /rekening dan nama/i.test(err.message)
@@ -1489,7 +1561,9 @@ function bindTagihanView() {
         amount: fd.get('amount'),
         brisketAccountId: fd.get('brisketAccountId')
       });
-      ui.feedback = { type: 'success', message: `Pembayaran ${fd.get('category')} sebesar ${formatIDR(fd.get('amount'))} berhasil.` };
+      const billMsg = `Pembayaran ${fd.get('category')} sebesar ${formatIDR(fd.get('amount'))} berhasil.`;
+      ui.feedback = { type: 'success', message: billMsg };
+      pushToast('Pembayaran Berhasil', `${fd.get('category')} (${fd.get('customerRef')}) lunas terbayar.`, Number(fd.get('amount')));
       render();
     } catch (err) {
       const target = /pelanggan/i.test(err.message) ? refIn : amtIn;

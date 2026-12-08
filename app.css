@@ -823,10 +823,196 @@ body {
 }
 
 .form-feedback.is-success {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
   padding: var(--space-sm) var(--space-md);
   background: var(--color-success-soft);
   color: var(--color-success);
   border: var(--rule-hair) solid var(--color-success);
+  font-weight: 500;
+  animation: feedbackPopIn 280ms var(--ease-out) both;
+}
+
+/* Floating Animated Payment / Transaction Toast */
+.app-toast {
+  position: fixed;
+  top: var(--space-lg);
+  right: var(--space-lg);
+  z-index: var(--z-toast);
+  width: min(400px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-success);
+  box-shadow: 0 16px 36px -12px rgba(24, 18, 22, 0.28);
+  overflow: hidden;
+  animation: toastSlideIn 340ms var(--ease-out) both;
+}
+
+.app-toast.is-leaving {
+  animation: toastSlideOut 220ms var(--ease-in) forwards;
+}
+
+.app-toast__icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  animation: iconPulseIn 420ms var(--ease-out) both;
+}
+
+.app-toast__icon .toast-ring {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: strokeDraw 420ms var(--ease-out) 80ms forwards;
+}
+
+.app-toast__icon .toast-check {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  animation: strokeDraw 280ms var(--ease-out) 260ms forwards;
+}
+
+.app-toast__body {
+  min-width: 0;
+}
+
+.app-toast__body strong {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--color-ink);
+  line-height: 1.25;
+}
+
+.app-toast__body p {
+  margin-top: var(--space-3xs);
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+  line-height: 1.4;
+}
+
+.app-toast__amt {
+  display: inline-block;
+  margin-top: var(--space-2xs);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-success);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-toast__close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.app-toast__close:hover {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+.app-toast__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--color-success);
+  transform-origin: left center;
+  animation: toastCountdown 4.5s linear forwards;
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, -12px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastSlideOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(20px, -8px, 0) scale(0.96);
+  }
+}
+
+@keyframes feedbackPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes iconPulseIn {
+  0% {
+    transform: scale(0.72);
+  }
+  65% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes strokeDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes toastCountdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-feedback.is-success,
+  .app-toast,
+  .app-toast.is-leaving,
+  .app-toast__icon,
+  .app-toast__bar {
+    animation: none;
+  }
+  .app-toast__icon .toast-ring,
+  .app-toast__icon .toast-check {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 /* Accounts Table & Ledger Table */
