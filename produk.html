@@ -175,7 +175,15 @@
     </div>
   </footer>
 
+  <script src="./js/money.js"></script>
   <script>
+    const {
+      formatDigitsID,
+      parseMoney,
+      toTerbilangIDR,
+      setMoneyInputValue,
+      bindMoneyInput
+    } = window.BrismaMoney;
     const siteHeader = document.querySelector('.site-header');
     const syncHeader = () => {
       if (siteHeader) siteHeader.classList.toggle('is-scrolled', window.scrollY > 36);
@@ -504,7 +512,8 @@
         calcMount.innerHTML = `
           <div class="field-group">
             <label for="in-bal">Saldo tabungan (Rp)</label>
-            <input id="in-bal" type="number" min="100000" step="1000000" value="160000000">
+            <input id="in-bal" type="text" inputmode="numeric" autocomplete="off" data-money-input value="160.000.000">
+            <span class="money-terbilang" id="in-bal-help" aria-live="polite">Seratus enam puluh juta rupiah</span>
             <div class="calc-presets">
               <button type="button" data-v="50000000">Rp 50 jt</button>
               <button type="button" data-v="160000000">Rp 160 jt</button>
@@ -518,11 +527,12 @@
           <div id="calc-breakdown" class="calc-breakdown"></div>
         `;
         const bal = document.getElementById('in-bal');
+        const balHelp = document.getElementById('in-bal-help');
         const days = document.getElementById('in-days');
         const out = document.getElementById('calc-out');
         const brk = document.getElementById('calc-breakdown');
         const update = () => {
-          const b = Math.max(0, Number(bal.value) || 0);
+          const b = parseMoney(bal.value);
           const d = Math.min(365, Math.max(1, Number(days.value) || 1));
           const r = b < 150000000 ? 0.025 : 0.035;
           let cur = b;
@@ -547,8 +557,11 @@
             `<strong>Saldo akhir bersih:</strong> ${fmt(b)} + (${fmt(gross)} &minus; ${fmt(tax)}) = <strong>${fmt(b + net)}</strong>.`
           ]);
         };
-        calcMount.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { bal.value = b.dataset.v; update(); }));
-        bal.addEventListener('input', update);
+        bindMoneyInput(bal, balHelp, update);
+        calcMount.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
+          setMoneyInputValue(bal, balHelp, b.dataset.v);
+          update();
+        }));
         days.addEventListener('input', update);
         update();
       } else if (key === 'bristo') {
@@ -557,7 +570,8 @@
         calcMount.innerHTML = `
           <div class="field-group">
             <label for="in-dep">Nominal deposito (min. Rp 1.000.000)</label>
-            <input id="in-dep" type="number" min="1000000" step="1000000" value="25000000">
+            <input id="in-dep" type="text" inputmode="numeric" autocomplete="off" data-money-input value="25.000.000">
+            <span class="money-terbilang" id="in-dep-help" aria-live="polite">Dua puluh lima juta rupiah</span>
           </div>
           <div class="field-group">
             <label for="in-tenor">Jangka waktu</label>
@@ -572,12 +586,13 @@
           <div id="calc-breakdown" class="calc-breakdown"></div>
         `;
         const dep = document.getElementById('in-dep');
+        const depHelp = document.getElementById('in-dep-help');
         const ten = document.getElementById('in-tenor');
         const out = document.getElementById('calc-out');
         const brk = document.getElementById('calc-breakdown');
         const rates = { 3: 0.055, 6: 0.06, 9: 0.065, 12: 0.07 };
         const update = () => {
-          const a = Math.max(1000000, Number(dep.value) || 1000000);
+          const a = Math.max(1000000, parseMoney(dep.value) || 1000000);
           const m = Number(ten.value);
           const r = rates[m];
           const gross = a * r * (m / 12);
@@ -601,7 +616,7 @@
             `<strong>Total terima saat jatuh tempo:</strong> ${fmt(a)} + ${fmt(netInterest)} = <strong>${fmt(a + netInterest)}</strong>.`
           ]);
         };
-        dep.addEventListener('input', update);
+        bindMoneyInput(dep, depHelp, update);
         ten.addEventListener('change', update);
         update();
       } else if (key === 'brisgo') {
@@ -617,18 +632,20 @@
           </div>
           <div class="field-group">
             <label for="in-giro">Saldo rata-rata bulanan (Rp)</label>
-            <input id="in-giro" type="number" min="500000" step="500000" value="25000000">
+            <input id="in-giro" type="text" inputmode="numeric" autocomplete="off" data-money-input value="25.000.000">
+            <span class="money-terbilang" id="in-giro-help" aria-live="polite">Dua puluh lima juta rupiah</span>
           </div>
           <dl id="calc-out" class="calc-results"></dl>
           <div id="calc-breakdown" class="calc-breakdown"></div>
         `;
         const tp = document.getElementById('in-type');
         const gb = document.getElementById('in-giro');
+        const gbHelp = document.getElementById('in-giro-help');
         const out = document.getElementById('calc-out');
         const brk = document.getElementById('calc-breakdown');
         const update = () => {
           const isOrg = tp.value === 'perorangan';
-          const b = Math.max(0, Number(gb.value) || 0);
+          const b = parseMoney(gb.value);
           const init = isOrg ? 500000 : 1000000;
           const minKeep = isOrg ? 500000 : 1500000;
           const rate = isOrg ? 0.0075 : 0.0125;
@@ -654,7 +671,7 @@
           ]);
         };
         tp.addEventListener('change', update);
-        gb.addEventListener('input', update);
+        bindMoneyInput(gb, gbHelp, update);
         update();
       } else {
         const cfg = getActiveSpecSource();
@@ -666,7 +683,8 @@
         calcMount.innerHTML = `
           <div class="field-group">
             <label for="in-loan">Plafon pinjaman (${fmt(cfg.minLoan)} s.d. ${fmt(cfg.maxLoan)})</label>
-            <input id="in-loan" type="number" min="${cfg.minLoan}" max="${cfg.maxLoan}" step="1000000" value="${cfg.defaultLoan}">
+            <input id="in-loan" type="text" inputmode="numeric" autocomplete="off" data-money-input value="${formatDigitsID(cfg.defaultLoan)}">
+            <span class="money-terbilang" id="in-loan-help" aria-live="polite">${toTerbilangIDR(cfg.defaultLoan)}</span>
           </div>
           <div class="field-group">
             <label for="in-ltenor">Tenor cicilan</label>
@@ -676,11 +694,12 @@
           <div id="calc-breakdown" class="calc-breakdown"></div>
         `;
         const ln = document.getElementById('in-loan');
+        const lnHelp = document.getElementById('in-loan-help');
         const lt = document.getElementById('in-ltenor');
         const out = document.getElementById('calc-out');
         const brk = document.getElementById('calc-breakdown');
         const update = () => {
-          const a = Math.min(cfg.maxLoan, Math.max(cfg.minLoan, Number(ln.value) || cfg.minLoan));
+          const a = Math.min(cfg.maxLoan, Math.max(cfg.minLoan, parseMoney(ln.value) || cfg.minLoan));
           const m = Number(lt.value);
           const pokokBln = a / m;
           const bungaBln = a * cfg.rateMonthly;
@@ -706,7 +725,7 @@
             `<strong>Dana cair bersih diterima:</strong> ${fmt(a)} &minus; ${fmt(totalPotongan)} = <strong>${fmt(danaCair)}</strong>.`
           ]);
         };
-        ln.addEventListener('input', update);
+        bindMoneyInput(ln, lnHelp, update);
         lt.addEventListener('change', update);
         update();
       }

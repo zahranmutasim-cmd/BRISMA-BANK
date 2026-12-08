@@ -16,6 +16,13 @@
     TOPUP_CATALOG
   } = globalThis.BrismaStore;
   const { renderPortfolioBar, renderCashflowChart } = globalThis.BrismaCharts;
+  const {
+    formatDigitsID,
+    parseMoney,
+    toTerbilangIDR,
+    setMoneyInputValue,
+    bindMoneyInput
+  } = globalThis.BrismaMoney;
 
 const store = createStore();
 const root = document.getElementById('app-root');
@@ -317,7 +324,8 @@ function renderGate() {
             </div>
             <div class="field">
               <label for="reg-amt">Setoran awal tunai di Teller (Rp)</label>
-              <input id="reg-amt" name="initialDeposit" type="number" min="100000" step="100000" value="${escapeHTML(d.initialDeposit || 5000000)}" required>
+              <input id="reg-amt" name="initialDeposit" type="text" inputmode="numeric" autocomplete="off" data-money-input value="${escapeHTML(formatDigitsID(d.initialDeposit || 5000000))}" required>
+              <span class="field-help money-terbilang" id="reg-amt-help" aria-live="polite">${escapeHTML(toTerbilangIDR(d.initialDeposit || 5000000))}</span>
             </div>
           </div>
 
@@ -388,6 +396,8 @@ function renderGate() {
     if (regGiroWrap) regGiroWrap.hidden = regProd.value !== 'BRISGO';
   });
 
+  bindMoneyInput(document.getElementById('reg-amt'), document.getElementById('reg-amt-help'));
+
   const regForm = document.getElementById('register-form');
   regForm.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
   regForm.addEventListener('change', (ev) => clearFieldInvalid(ev.target));
@@ -413,7 +423,7 @@ function renderGate() {
         occupation: fd.get('occupation'),
         npwp: fd.get('npwp'),
         initialProduct: fd.get('initialProduct'),
-        initialDeposit: fd.get('initialDeposit'),
+        initialDeposit: parseMoney(fd.get('initialDeposit')),
         giroType: fd.get('giroType')
       });
       render();
@@ -711,7 +721,8 @@ function renderRekening(st) {
 
           <div class="field">
             <label for="open-amt" id="open-amt-label">Nominal pembukaan (Rp)</label>
-            <input id="open-amt" name="initialAmount" type="number" min="100000" step="100000" value="5000000" required>
+            <input id="open-amt" name="initialAmount" type="text" inputmode="numeric" autocomplete="off" data-money-input value="5.000.000" required>
+            <span class="field-help money-terbilang" id="open-amt-help" aria-live="polite">Lima juta rupiah</span>
           </div>
 
           <div class="field" id="open-tenor-field" hidden>
@@ -819,7 +830,8 @@ function renderSetor(st) {
 
           <div class="field">
             <label for="dep-amt">Nominal setoran (Rp)</label>
-            <input id="dep-amt" name="amount" type="number" min="10000" step="50000" value="5000000" required>
+            <input id="dep-amt" name="amount" type="text" inputmode="numeric" autocomplete="off" data-money-input value="5.000.000" required>
+            <span class="field-help money-terbilang" id="dep-amt-help" aria-live="polite">Lima juta rupiah</span>
             <div class="preset-row">
               <button type="button" class="preset-btn" data-fill-amt="500000">Rp 500 rb</button>
               <button type="button" class="preset-btn" data-fill-amt="5000000">Rp 5 jt</button>
@@ -971,7 +983,8 @@ function renderTransfer(st) {
 
           <div class="field">
             <label for="tf-amt">Nominal transfer (Rp)</label>
-            <input id="tf-amt" name="amount" type="number" min="10000" step="50000" value="1000000" required>
+            <input id="tf-amt" name="amount" type="text" inputmode="numeric" autocomplete="off" data-money-input value="1.000.000" required>
+            <span class="field-help money-terbilang" id="tf-amt-help" aria-live="polite">Satu juta rupiah</span>
           </div>
 
           <div id="tf-preview" class="summary-dl"></div>
@@ -1055,7 +1068,8 @@ function renderTopUp(st) {
 
           <div id="top-ewallet-wrap" class="field">
             <label for="top-amt">Nominal top up (Rp)</label>
-            <input id="top-amt" name="amount" type="number" min="10000" step="5000" value="100000" required>
+            <input id="top-amt" name="amount" type="text" inputmode="numeric" autocomplete="off" data-money-input value="100.000" required>
+            <span class="field-help money-terbilang" id="top-amt-help" aria-live="polite">Seratus ribu rupiah</span>
             <div class="preset-row">${ewPresets}</div>
           </div>
 
@@ -1168,7 +1182,8 @@ function renderTagihan(st) {
             </div>
             <div class="field">
               <label for="bill-amt">Nominal bayar (Rp)</label>
-              <input id="bill-amt" name="amount" type="number" min="10000" step="5000" value="350000" required>
+              <input id="bill-amt" name="amount" type="text" inputmode="numeric" autocomplete="off" data-money-input value="350.000" required>
+              <span class="field-help money-terbilang" id="bill-amt-help" aria-live="polite">Tiga ratus lima puluh ribu rupiah</span>
             </div>
           </div>
 
@@ -1572,11 +1587,12 @@ function bindSetorView(st) {
   if (!form) return;
   const accSel = document.getElementById('dep-acc');
   const amtIn = document.getElementById('dep-amt');
+  const amtHelp = document.getElementById('dep-amt-help');
   const prev = document.getElementById('deposit-preview');
 
   const updatePreview = () => {
     const acc = st.accounts.find((a) => a.id === accSel.value);
-    const val = Math.max(0, Number(amtIn.value) || 0);
+    const val = parseMoney(amtIn.value);
     if (!acc) return;
     const nextBal = acc.balance + val;
     if (acc.product === 'BRISKO') {
@@ -1596,27 +1612,32 @@ function bindSetorView(st) {
     }
   };
 
+  bindMoneyInput(amtIn, amtHelp, updatePreview);
   form.querySelectorAll('[data-fill-amt]').forEach((b) => {
-    b.addEventListener('click', () => { amtIn.value = b.dataset.fillAmt; clearFieldInvalid(amtIn); updatePreview(); });
+    b.addEventListener('click', () => {
+      setMoneyInputValue(amtIn, amtHelp, b.dataset.fillAmt);
+      clearFieldInvalid(amtIn);
+      updatePreview();
+    });
   });
   form.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
   accSel.addEventListener('change', updatePreview);
-  amtIn.addEventListener('input', updatePreview);
   updatePreview();
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(form);
+    const amt = parseMoney(fd.get('amount'));
     try {
       store.deposit({
         accountId: fd.get('accountId'),
-        amount: fd.get('amount'),
+        amount: amt,
         method: fd.get('method'),
         channelDetail: fd.get('method')
       });
-      const msg = `Setoran sebesar ${formatIDR(fd.get('amount'))} melalui ${fd.get('method')} berhasil masuk ke rekening.`;
+      const msg = `Setoran sebesar ${formatIDR(amt)} melalui ${fd.get('method')} berhasil masuk ke rekening.`;
       ui.feedback = { type: 'success', message: msg };
-      pushToast('Setoran Dana Berhasil', `Masuk ke rekening via ${fd.get('method')}`, Number(fd.get('amount')));
+      pushToast('Setoran Dana Berhasil', `Masuk ke rekening via ${fd.get('method')}`, amt);
       render();
     } catch (err) {
       showFormError(form, err.message, amtIn);
@@ -1720,6 +1741,7 @@ function bindRekeningView(st) {
   const prodSel = document.getElementById('open-prod');
   const srcWrap = document.getElementById('open-src-wrap');
   const amtIn = document.getElementById('open-amt');
+  const amtHelp = document.getElementById('open-amt-help');
   const tenorField = document.getElementById('open-tenor-field');
   const tenorSel = document.getElementById('open-tenor');
   const aroField = document.getElementById('open-aro-field');
@@ -1738,9 +1760,9 @@ function bindRekeningView(st) {
     const cKind = creditSel ? (creditSel.value === 'produktif' ? 'produktif' : 'konsumtif') : 'konsumtif';
     const cCfg = BRISKET_CONFIG[cKind];
     if (p === 'BRISKET') {
-      const curAmt = Number(amtIn.value) || 0;
+      const curAmt = parseMoney(amtIn.value);
       if (curAmt < cCfg.min || curAmt > cCfg.max) {
-        amtIn.value = cKind === 'produktif' ? 50_000_000 : 25_000_000;
+        setMoneyInputValue(amtIn, amtHelp, cKind === 'produktif' ? 50_000_000 : 25_000_000);
       }
     }
     tenorField.hidden = !(p === 'BRISTO' || p === 'BRISKET');
@@ -1772,7 +1794,7 @@ function bindRekeningView(st) {
 
   const updateOpenPreview = () => {
     const p = prodSel.value;
-    const val = Math.max(0, Number(amtIn.value) || 0);
+    const val = parseMoney(amtIn.value);
     const cKind = creditSel ? (creditSel.value === 'produktif' ? 'produktif' : 'konsumtif') : 'konsumtif';
     if (npwpField) npwpField.hidden = !(p === 'BRISKET' && cKind === 'konsumtif' && val > 50_000_000);
     if (collateralField) collateralField.hidden = !(p === 'BRISKET' && cKind === 'produktif' && val > 100_000_000);
@@ -1813,11 +1835,11 @@ function bindRekeningView(st) {
     }
   };
 
+  bindMoneyInput(amtIn, amtHelp, updateOpenPreview);
   form.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
   prodSel.addEventListener('change', syncFormUI);
   if (creditSel) creditSel.addEventListener('change', syncFormUI);
   tenorSel.addEventListener('change', updateOpenPreview);
-  amtIn.addEventListener('input', updateOpenPreview);
   syncFormUI();
 
   form.addEventListener('submit', (e) => {
@@ -1826,7 +1848,7 @@ function bindRekeningView(st) {
     try {
       const created = store.openAccount({
         product: fd.get('product'),
-        initialAmount: fd.get('initialAmount'),
+        initialAmount: parseMoney(fd.get('initialAmount')),
         tenorMonths: fd.get('tenorMonths'),
         aroMode: fd.get('aroMode'),
         giroType: fd.get('giroType'),
@@ -1857,6 +1879,7 @@ function bindTransferView() {
   const intOwnWrap = document.getElementById('tf-int-own-wrap');
   const intOtherWrap = document.getElementById('tf-int-other-wrap');
   const amtIn = document.getElementById('tf-amt');
+  const amtHelp = document.getElementById('tf-amt-help');
   const prev = document.getElementById('tf-preview');
 
   const syncTransferUI = () => {
@@ -1877,7 +1900,7 @@ function bindTransferView() {
       serviceLabel = `${cfg.label} Online`;
     }
 
-    const val = Math.max(0, Number(amtIn.value) || 0);
+    const val = parseMoney(amtIn.value);
     if (prev) {
       prev.innerHTML = `
         <div class="summary-row"><dt>Layanan</dt><dd>${escapeHTML(serviceLabel)}</dd></div>
@@ -1888,6 +1911,7 @@ function bindTransferView() {
     }
   };
 
+  bindMoneyInput(amtIn, amtHelp, syncTransferUI);
   form.addEventListener('input', (ev) => {
     clearFieldInvalid(ev.target);
     syncTransferUI();
@@ -1914,7 +1938,7 @@ function bindTransferView() {
         targetBank: fd.get('targetBank'),
         targetAccountNumber: isOtherBrisma ? fd.get('brismaAccountNumber') : fd.get('targetAccountNumber'),
         targetName: isOtherBrisma ? fd.get('brismaRecipientName') : fd.get('targetName'),
-        amount: fd.get('amount')
+        amount: parseMoney(fd.get('amount'))
       });
       const r = res.receipt;
       const tfMsg = `Transfer ${r.channelLabel} sebesar ${formatIDR(r.amount)} ke ${r.recipientName} berhasil diproses.`;
@@ -1943,6 +1967,7 @@ function bindTopUpView() {
   const pkgLabel = document.getElementById('top-pkg-label');
   const pkgSel = document.getElementById('top-pkg');
   const amtIn = document.getElementById('top-amt');
+  const amtHelp = document.getElementById('top-amt-help');
   const prev = document.getElementById('top-preview');
 
   let currentCat = '';
@@ -1977,7 +2002,7 @@ function bindTopUpView() {
     let serviceText = provObj.label;
 
     if (catKey === 'ewallet') {
-      itemVal = Math.max(0, Number(amtIn && amtIn.value) || 0);
+      itemVal = amtIn ? parseMoney(amtIn.value) : 0;
       serviceText = `Top Up ${provObj.label}`;
     } else if (catKey === 'pulsa') {
       const pkg = cat.packages.find((p) => p.id === (pkgSel && pkgSel.value)) || cat.packages[0];
@@ -2049,10 +2074,12 @@ function bindTopUpView() {
     updatePreview();
   };
 
+  bindMoneyInput(amtIn, amtHelp, updatePreview);
+
   form.querySelectorAll('[data-topup-amt]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (amtIn) {
-        amtIn.value = btn.dataset.topupAmt;
+        setMoneyInputValue(amtIn, amtHelp, btn.dataset.topupAmt);
         clearFieldInvalid(amtIn);
       }
       updatePreview();
@@ -2079,7 +2106,7 @@ function bindTopUpView() {
         provider: fd.get('provider'),
         targetNumber: fd.get('targetNumber'),
         packageId: fd.get('packageId'),
-        amount: fd.get('amount')
+        amount: parseMoney(fd.get('amount'))
       });
       const r = res.receipt;
       const msg = `${r.recipientName} (${r.recipientDetail}) berhasil diproses.`;
@@ -2107,6 +2134,7 @@ function bindTagihanView() {
   const refLabel = document.getElementById('bill-ref-label');
   const refIn = document.getElementById('bill-ref');
   const amtIn = document.getElementById('bill-amt');
+  const amtHelp = document.getElementById('bill-amt-help');
 
   const syncCategory = () => {
     const checked = form.querySelector('input[name="category"]:checked');
@@ -2127,10 +2155,11 @@ function bindTagihanView() {
     }
     if (isLoan && loanSel && loanSel.selectedOptions[0]) {
       refIn.value = loanSel.selectedOptions[0].dataset.ref;
-      amtIn.value = loanSel.selectedOptions[0].dataset.amt;
+      setMoneyInputValue(amtIn, amtHelp, loanSel.selectedOptions[0].dataset.amt);
     }
   };
 
+  bindMoneyInput(amtIn, amtHelp);
   form.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
   form.querySelectorAll('input[name="category"]').forEach((r) => r.addEventListener('change', syncCategory));
   if (loanSel) loanSel.addEventListener('change', syncCategory);
@@ -2139,18 +2168,19 @@ function bindTagihanView() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(form);
+    const amt = parseMoney(fd.get('amount'));
     try {
       store.payBill({
         fromAccountId: fd.get('fromAccountId'),
         category: fd.get('category'),
         customerRef: fd.get('customerRef'),
         eduInstitution: fd.get('eduInstitution'),
-        amount: fd.get('amount'),
+        amount: amt,
         brisketAccountId: fd.get('brisketAccountId')
       });
-      const billMsg = `Pembayaran ${fd.get('category')} sebesar ${formatIDR(fd.get('amount'))} berhasil.`;
+      const billMsg = `Pembayaran ${fd.get('category')} sebesar ${formatIDR(amt)} berhasil.`;
       ui.feedback = { type: 'success', message: billMsg };
-      pushToast('Pembayaran Berhasil', `${fd.get('category')} (${fd.get('customerRef')}) lunas terbayar.`, Number(fd.get('amount')));
+      pushToast('Pembayaran Berhasil', `${fd.get('category')} (${fd.get('customerRef')}) lunas terbayar.`, amt);
       render();
     } catch (err) {
       const target = (err.field === 'eduInstitution' && eduInstIn)

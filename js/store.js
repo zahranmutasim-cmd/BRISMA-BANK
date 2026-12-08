@@ -324,7 +324,10 @@ function emptyUnauthState() {
 }
 
 function parseAmount(value, label = 'Nominal') {
-  const num = Number(value);
+  const raw = typeof value === 'string' && /^\s*\d{1,3}(\.\d{3})+\s*$/.test(value)
+    ? value.replace(/\./g, '')
+    : value;
+  const num = Number(raw);
   if (!Number.isFinite(num) || num <= 0) {
     throw new Error(`${label} harus berupa angka lebih dari Rp 0.`);
   }

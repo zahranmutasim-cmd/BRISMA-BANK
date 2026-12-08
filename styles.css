@@ -834,6 +834,14 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
+.money-terbilang {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-accent);
+  line-height: 1.4;
+  min-height: 1lh;
+}
+
 .calc-presets {
   display: flex;
   flex-wrap: wrap;

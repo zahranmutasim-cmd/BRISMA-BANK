@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { ICONS, renderIcon } = require('../js/icons.js');
+const { formatDigitsID, parseMoney, toTerbilangIDR, bindMoneyInput, setMoneyInputValue } = require('../js/money.js');
 
 const REQUIRED_ICONS = [
   'smartphone', 'dashboard', 'wallet', 'deposit', 'transfer',
@@ -337,6 +338,7 @@ test('app.js boots cleanly via classic script globals and completes opening + pa
   const mem = createMemoryStorage();
   const ctx = vm.createContext({
     BrismaIcons: require('../js/icons.js'),
+    BrismaMoney: require('../js/money.js'),
     BrismaStore: require('../js/store.js'),
     BrismaCharts: require('../js/charts.js'),
     window: { localStorage: mem },
@@ -657,6 +659,7 @@ test('transfer UI renders Cara Transfer guide, SKN/RTGS channels, and centered T
 
   const ctx = vm.createContext({
     BrismaIcons: require('../js/icons.js'),
+    BrismaMoney: require('../js/money.js'),
     BrismaStore: require('../js/store.js'),
     BrismaCharts: require('../js/charts.js'),
     window: { localStorage: mem },
@@ -813,6 +816,7 @@ test('Top Up sidebar view & Tagihan Pendidikan render and process via UI', () =>
   const mem = createMemoryStorage();
   const ctx = vm.createContext({
     BrismaIcons: require('../js/icons.js'),
+    BrismaMoney: require('../js/money.js'),
     BrismaStore: require('../js/store.js'),
     BrismaCharts: require('../js/charts.js'),
     window: { localStorage: mem },
@@ -953,6 +957,7 @@ test('Topbar +30 Hari button and Rekening view render Giro BRISGO simulation con
   const mem = createMemoryStorage();
   const ctx = vm.createContext({
     BrismaIcons: require('../js/icons.js'),
+    BrismaMoney: require('../js/money.js'),
     BrismaStore: require('../js/store.js'),
     BrismaCharts: require('../js/charts.js'),
     window: { localStorage: mem },
@@ -1205,6 +1210,7 @@ test('UI renders Riwayat Transaksi, Biaya filter, Tutup Rekening, ARO, and BRISK
   const mem = createMemoryStorage();
   const ctx = vm.createContext({
     BrismaIcons: require('../js/icons.js'),
+    BrismaMoney: require('../js/money.js'),
     BrismaStore: require('../js/store.js'),
     BrismaCharts: require('../js/charts.js'),
     window: { localStorage: mem },
@@ -1234,4 +1240,71 @@ test('UI renders Riwayat Transaksi, Biaya filter, Tutup Rekening, ARO, and BRISK
   handlers.navMutasi();
   assert.match(rootEl.innerHTML, /Riwayat Transaksi Lengkap/);
   assert.match(rootEl.innerHTML, /<option value="biaya"/);
+});
+
+test('BrismaMoney formats Indonesian thousand separators, parses values, and renders terbilang across Portal & Produk', () => {
+  assert.equal(formatDigitsID('35000'), '35.000');
+  assert.equal(formatDigitsID(5_000_000), '5.000.000');
+  assert.equal(formatDigitsID('005000000'), '5.000.000');
+  assert.equal(formatDigitsID(''), '');
+
+  assert.equal(parseMoney('5.000.000'), 5_000_000);
+  assert.equal(parseMoney('35.000'), 35_000);
+  assert.equal(parseMoney(''), 0);
+
+  assert.equal(toTerbilangIDR(0), 'Nol rupiah');
+  assert.equal(toTerbilangIDR(''), 'Masukkan nominal dalam rupiah');
+  assert.equal(toTerbilangIDR(1_000), 'Seribu rupiah');
+  assert.equal(toTerbilangIDR('35.000'), 'Tiga puluh lima ribu rupiah');
+  assert.equal(toTerbilangIDR('5.000.000'), 'Lima juta rupiah');
+  assert.equal(toTerbilangIDR('12.500.000'), 'Dua belas juta lima ratus ribu rupiah');
+  assert.equal(toTerbilangIDR('1.000.000.000'), 'Satu miliar rupiah');
+
+  // bindMoneyInput formats on input event and updates helper text live
+  let onInput;
+  const inputEl = {
+    value: '1000000',
+    selectionStart: 7,
+    addEventListener: (ev, fn) => { if (ev === 'input') onInput = fn; }
+  };
+  const helpEl = { textContent: '' };
+  let lastParsed = null;
+  bindMoneyInput(inputEl, helpEl, (v) => { lastParsed = v; });
+  assert.equal(inputEl.value, '1.000.000');
+  assert.equal(helpEl.textContent, 'Satu juta rupiah');
+
+  inputEl.value = '5000000';
+  inputEl.selectionStart = 7;
+  onInput();
+  assert.equal(inputEl.value, '5.000.000');
+  assert.equal(helpEl.textContent, 'Lima juta rupiah');
+  assert.equal(lastParsed, 5_000_000);
+
+  setMoneyInputValue(inputEl, helpEl, 35_000);
+  assert.equal(inputEl.value, '35.000');
+  assert.equal(helpEl.textContent, 'Tiga puluh lima ribu rupiah');
+
+  // Store accepts formatted thousand-separated string too and rejects negatives
+  const store = createStore(createMemoryStorage());
+  store.loginDemo();
+  const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
+  const before = brisko.balance;
+  store.deposit({ accountId: brisko.id, amount: '5.000.000', method: 'Setoran Tunai Cabang' });
+  assert.equal(store.getState().accounts.find((a) => a.id === brisko.id).balance, before + 5_000_000);
+  assert.throws(() => store.deposit({ accountId: brisko.id, amount: '-5000', method: 'Setoran Tunai Cabang' }), /lebih dari Rp 0/i);
+
+  // Check Portal & Produk HTML/JS wire money inputs without type="number" on nominal fields
+  const appHtml = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+  const appJs = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const produkHtml = readFileSync(new URL('../produk.html', import.meta.url), 'utf8');
+  assert.match(appHtml, /\.\/js\/money\.js/);
+  assert.match(produkHtml, /\.\/js\/money\.js/);
+  assert.doesNotMatch(appJs, /id="(?:reg|open|dep|tf|top|bill)-amt"[^>]*type="number"/);
+  assert.doesNotMatch(produkHtml, /id="in-(?:bal|dep|giro|loan)"[^>]*type="number"/);
+  for (const id of ['reg-amt-help', 'open-amt-help', 'dep-amt-help', 'tf-amt-help', 'top-amt-help', 'bill-amt-help']) {
+    assert.ok(appJs.includes(id), `Missing terbilang helper ${id} in app.js`);
+  }
+  for (const id of ['in-bal-help', 'in-dep-help', 'in-giro-help', 'in-loan-help']) {
+    assert.ok(produkHtml.includes(id), `Missing terbilang helper ${id} in produk.html`);
+  }
 });
