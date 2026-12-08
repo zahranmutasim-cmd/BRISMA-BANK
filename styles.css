@@ -222,7 +222,7 @@ html {
 .hero-content {
   position: relative;
   z-index: var(--z-raised);
-  max-width: 680px;
+  max-width: 1000px;
 }
 
 .hero-content h1 {

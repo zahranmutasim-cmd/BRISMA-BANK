@@ -161,7 +161,7 @@
           <h3>Layanan nasabah</h3>
           <ul>
             <li>Menara BRISMA, Jl. Jend. Sudirman Kav. 45</li>
-            <li>Jakarta Selatan 12930</li>
+            <li> Palembang, Sumatera selatan 12930</li>
             <li>Telepon 1500-888</li>
             <li>halo@brismabank.co.id</li>
           </ul>
@@ -338,7 +338,7 @@
                 'Biaya administrasi pencairan usaha: Rp 150.000.',
                 'Denda keterlambatan angsuran: 0,1% per hari dari nominal angsuran tertunggak.',
                 'Penalti pelunasan dipercepat: 1,5% dari sisa pokok pinjaman.',
-                'Biaya taksasi dan pengikatan agunan tambahan (khusus plafon di atas Rp 100.000.000) sesuai ketentuan notaris/penilai.'
+                'Biaya taksasi dan pengikatan agunan tambahan (khusus plafon di atas Rp 100.000.000): simulasi Rp 500.000 sesuai ketentuan notaris/penilai.'
               ],
               persyaratan: [
                 'WNI berusia 21 hingga 60 tahun atau badan usaha aktif yang telah berjalan minimal 1 tahun.',
@@ -583,14 +583,18 @@
           const gross = a * r * (m / 12);
           const tax = a > 7500000 ? gross * 0.2 : 0;
           const netInterest = gross - tax;
+          const stampFee = 10000;
           out.innerHTML = `
             <div class="calc-row"><dt>Suku bunga</dt><dd>${(r * 100).toFixed(1)}% p.a</dd></div>
+            <div class="calc-row"><dt>Biaya meterai bilyet</dt><dd>${fmt(stampFee)}</dd></div>
+            <div class="calc-row"><dt>Total debit pembukaan</dt><dd>${fmt(a + stampFee)}</dd></div>
             <div class="calc-row"><dt>Bunga kotor</dt><dd>${fmt(gross)}</dd></div>
             <div class="calc-row"><dt>Pajak PPh 20%</dt><dd>${fmt(tax)}</dd></div>
             <div class="calc-row"><dt>Bunga bersih</dt><dd>${fmt(netInterest)}</dd></div>
             <div class="calc-row calc-row--total"><dt>Total terima bersih</dt><dd>${fmt(a + netInterest)}</dd></div>
           `;
           renderBreakdown(brk, [
+            `<strong>Biaya meterai bilyet:</strong> saat pembukaan deposito, rekening sumber didebit pokok ${fmt(a)} + meterai ${fmt(stampFee)} = <strong>${fmt(a + stampFee)}</strong>.`,
             `<strong>Bunga kotor:</strong> ${fmt(a)} &times; ${(r * 100).toFixed(1)}% &times; (${m} / 12 bulan) = <strong>${fmt(gross)}</strong>.`,
             `<strong>Pajak PPh 20%:</strong> ${a > 7500000 ? `pokok &gt; Rp 7,5 jt sehingga dipotong 20% &times; ${fmt(gross)} = <strong>${fmt(tax)}</strong>` : 'Rp 0 (bebas PPh karena pokok &le; Rp 7,5 jt)'}.`,
             `<strong>Bunga bersih:</strong> ${fmt(gross)} &minus; ${fmt(tax)} = <strong>${fmt(netInterest)}</strong>.`,
@@ -682,13 +686,15 @@
           const bungaBln = a * cfg.rateMonthly;
           const cicilan = pokokBln + bungaBln;
           const prov = a * cfg.provisiRate;
-          const totalPotongan = prov + cfg.adminFee;
+          const appraisal = creditType === 'produktif' && a > 100000000 ? 500000 : 0;
+          const totalPotongan = prov + cfg.adminFee + appraisal;
           const danaCair = a - totalPotongan;
           out.innerHTML = `
             <div class="calc-row"><dt>Suku bunga flat</dt><dd>${(cfg.rateMonthly * 100).toFixed(2)}% per bulan</dd></div>
             <div class="calc-row"><dt>Pokok per bulan</dt><dd>${fmt(pokokBln)}</dd></div>
             <div class="calc-row"><dt>Bunga flat per bulan</dt><dd>${fmt(bungaBln)}</dd></div>
-            <div class="calc-row"><dt>Provisi (${(cfg.provisiRate * 100).toFixed(2)}%) &amp; admin</dt><dd>${fmt(totalPotongan)}</dd></div>
+            <div class="calc-row"><dt>Provisi (${(cfg.provisiRate * 100).toFixed(2)}%) &amp; admin</dt><dd>${fmt(prov + cfg.adminFee)}</dd></div>
+            ${appraisal > 0 ? `<div class="calc-row"><dt>Biaya taksasi &amp; notaris agunan</dt><dd>${fmt(appraisal)}</dd></div>` : ''}
             <div class="calc-row"><dt>Dana cair bersih</dt><dd>${fmt(danaCair)}</dd></div>
             <div class="calc-row calc-row--total"><dt>Angsuran per bulan</dt><dd>${fmt(cicilan)}</dd></div>
           `;
@@ -696,7 +702,7 @@
             `<strong>Cicilan pokok/bulan:</strong> ${fmt(a)} / ${m} bulan = <strong>${fmt(pokokBln)}</strong>.`,
             `<strong>Bunga flat/bulan:</strong> ${fmt(a)} &times; ${(cfg.rateMonthly * 100).toFixed(2)}% = <strong>${fmt(bungaBln)}</strong>.`,
             `<strong>Total angsuran/bulan:</strong> ${fmt(pokokBln)} + ${fmt(bungaBln)} = <strong>${fmt(cicilan)}</strong>.`,
-            `<strong>Potongan di awal:</strong> Provisi (${fmt(a)} &times; ${(cfg.provisiRate * 100).toFixed(2)}% = ${fmt(prov)}) + Admin ${fmt(cfg.adminFee)} = <strong>${fmt(totalPotongan)}</strong>.`,
+            `<strong>Potongan di awal:</strong> Provisi (${fmt(a)} &times; ${(cfg.provisiRate * 100).toFixed(2)}% = ${fmt(prov)}) + Admin ${fmt(cfg.adminFee)}${appraisal > 0 ? ` + Taksasi/Notaris ${fmt(appraisal)}` : ''} = <strong>${fmt(totalPotongan)}</strong>.`,
             `<strong>Dana cair bersih diterima:</strong> ${fmt(a)} &minus; ${fmt(totalPotongan)} = <strong>${fmt(danaCair)}</strong>.`
           ]);
         };

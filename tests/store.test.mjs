@@ -9,7 +9,7 @@ const REQUIRED_ICONS = [
   'smartphone', 'dashboard', 'wallet', 'deposit', 'transfer',
   'receipt', 'history', 'globe', 'logout', 'calendar', 'reset',
   'search', 'plus', 'eye', 'eyeOff', 'card', 'qr', 'bank',
-  'pln', 'wifi', 'pdam', 'phone', 'check', 'clock', 'alert',
+  'pln', 'wifi', 'pdam', 'phone', 'topup', 'education', 'tv', 'check', 'clock', 'alert',
   'chevronLeft', 'chevronRight', 'x'
 ];
 
@@ -25,7 +25,21 @@ test('icons registry contains every required Lucide-style SVG icon with consiste
   }
 });
 
-const { createStore, getBriskoRate, BRISTO_RATES, BRISKET_CONFIG, BRISKET_MONTHLY_RATE } = require('../js/store.js');
+const {
+  createStore,
+  getBriskoRate,
+  BRISKO_MIN_HOLD,
+  BRISKO_ADMIN_FEE,
+  BRISKO_CLOSE_FEE,
+  BRISTO_STAMP_FEE,
+  BRISGO_CONFIG,
+  BRISGO_CLOSE_FEE,
+  BRISTO_RATES,
+  BRISKET_APPRAISAL_FEE,
+  BRISKET_CONFIG,
+  BRISKET_MONTHLY_RATE,
+  TRANSFER_CHANNELS
+} = require('../js/store.js');
 
 function createMemoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -77,7 +91,7 @@ test('BRISKO rate boundary and daily compounding threshold crossing', () => {
   const acc = store.getState().accounts.find((a) => a.product === 'BRISKO');
   store.simulateDays(1);
   const afterDay1 = store.getState().accounts.find((a) => a.id === acc.id).balance;
-  assert.ok(Math.abs(afterDay1 - (140000000 + 140000000 * (0.025 / 365))) < 0.01);
+  assert.ok(Math.abs(afterDay1 - (140000000 + 140000000 * (0.025 / 365) * 0.8)) < 0.01);
 
   store.deposit({
     accountId: acc.id,
@@ -90,7 +104,7 @@ test('BRISKO rate boundary and daily compounding threshold crossing', () => {
 
   store.simulateDays(1);
   const afterHighDay = store.getState().accounts.find((a) => a.id === acc.id).balance;
-  assert.ok(Math.abs(afterHighDay - (beforeHighRate + beforeHighRate * (0.035 / 365))) < 0.01);
+  assert.ok(Math.abs(afterHighDay - (beforeHighRate + beforeHighRate * (0.035 / 365) * 0.8)) < 0.01);
 });
 
 test('BRISTO opening, maturity tax > 7.5jt, and early break 0.5% penalty', () => {
@@ -108,11 +122,11 @@ test('BRISTO opening, maturity tax > 7.5jt, and early break 0.5% penalty', () =>
     tenorMonths: 12,
     sourceAccountId: brisko.id
   });
-  assert.equal(store.getState().accounts.find((a) => a.id === brisko.id).balance, startBal - 10000000);
+  assert.equal(store.getState().accounts.find((a) => a.id === brisko.id).balance, startBal - 10000000 - BRISTO_STAMP_FEE);
 
   store.settleDeposit({ depositAccountId: dep1.id, targetAccountId: brisko.id, mode: 'mature' });
   const expectedNet = 10000000 + (10000000 * 0.07) * 0.8;
-  assert.ok(Math.abs(store.getState().accounts.find((a) => a.id === brisko.id).balance - (startBal - 10000000 + expectedNet)) < 1);
+  assert.ok(Math.abs(store.getState().accounts.find((a) => a.id === brisko.id).balance - (startBal - 10000000 - BRISTO_STAMP_FEE + expectedNet)) < 1);
 
   const dep2 = store.openAccount({
     product: 'BRISTO',
@@ -485,4 +499,739 @@ test('opening restricts initialProduct to BRISKO/BRISGO and activates automatica
   assert.equal(activeState.accounts[0].product, 'BRISGO');
   assert.equal(activeState.accounts[0].balance, 750000);
   assert.match(activeState.transactions[0].method, /Setoran Awal Tunai via Teller Cabang/);
+});
+
+test('transfer supports Sesama BRISMA (gratis) and antarbank BI-FAST, SKN (100-500jt, 20rb), RTGS (500jt-1M, 30rb)', () => {
+  assert.equal(TRANSFER_CHANNELS.SKN.min, 100_000_000);
+  assert.equal(TRANSFER_CHANNELS.SKN.max, 500_000_000);
+  assert.equal(TRANSFER_CHANNELS.SKN.fee, 20_000);
+  assert.equal(TRANSFER_CHANNELS.RTGS.min, 500_000_000);
+  assert.equal(TRANSFER_CHANNELS.RTGS.max, 1_000_000_000);
+  assert.equal(TRANSFER_CHANNELS.RTGS.fee, 30_000);
+
+  const store = createStore(createMemoryStorage());
+  store.loginDemo();
+  const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
+
+  // Top up enough for SKN & RTGS boundary tests
+  store.deposit({ accountId: brisko.id, amount: 1_100_000_000, method: 'Setoran Tunai Cabang' });
+
+  // 1. BI-FAST rejects >= 100jt, charges 2.500 when valid
+  assert.throws(() => store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'external',
+    channel: 'BIFAST',
+    targetBank: 'BCA',
+    targetAccountNumber: '123456',
+    targetName: 'Andi',
+    amount: 100_000_000
+  }), /Maksimal transfer layanan BI-FAST/i);
+
+  const balBeforeBifast = store.getState().accounts.find((a) => a.id === brisko.id).balance;
+  const r1 = store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'external',
+    channel: 'BIFAST',
+    targetBank: 'BCA',
+    targetAccountNumber: '123456',
+    targetName: 'Andi',
+    amount: 1_000_000
+  });
+  assert.equal(r1.receipt.adminFee, 2500);
+  assert.equal(balBeforeBifast - r1.accounts.find((a) => a.id === brisko.id).balance, 1_002_500);
+
+  // 2. SKN enforces 100jt - 500jt and charges 20.000
+  assert.throws(() => store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'external',
+    channel: 'SKN',
+    targetBank: 'BNI',
+    targetAccountNumber: '555666',
+    targetName: 'Budi',
+    amount: 90_000_000
+  }), /Minimal transfer layanan SKN/i);
+
+  assert.throws(() => store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'external',
+    channel: 'SKN',
+    targetBank: 'BNI',
+    targetAccountNumber: '555666',
+    targetName: 'Budi',
+    amount: 550_000_000
+  }), /Maksimal transfer layanan SKN/i);
+
+  const balBeforeSkn = store.getState().accounts.find((a) => a.id === brisko.id).balance;
+  const r2 = store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'external',
+    channel: 'SKN',
+    targetBank: 'BNI',
+    targetAccountNumber: '555666',
+    targetName: 'Budi',
+    amount: 150_000_000
+  });
+  assert.equal(r2.receipt.adminFee, 20_000);
+  assert.equal(balBeforeSkn - r2.accounts.find((a) => a.id === brisko.id).balance, 150_020_000);
+
+  // 3. RTGS enforces 500jt - 1M and charges 30.000
+  assert.throws(() => store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'external',
+    channel: 'RTGS',
+    targetBank: 'BRI',
+    targetAccountNumber: '777888',
+    targetName: 'Citra',
+    amount: 400_000_000
+  }), /Minimal transfer layanan RTGS/i);
+
+  const balBeforeRtgs = store.getState().accounts.find((a) => a.id === brisko.id).balance;
+  const r3 = store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'external',
+    channel: 'RTGS',
+    targetBank: 'BRI',
+    targetAccountNumber: '777888',
+    targetName: 'Citra',
+    amount: 600_000_000
+  });
+  assert.equal(r3.receipt.adminFee, 30_000);
+  assert.equal(balBeforeRtgs - r3.accounts.find((a) => a.id === brisko.id).balance, 600_030_000);
+
+  // 4. Sesama BRISMA (other account) is free
+  const balBeforeBrisma = store.getState().accounts.find((a) => a.id === brisko.id).balance;
+  const r4 = store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'internal',
+    internalMode: 'other',
+    targetAccountNumber: '110-999000-11',
+    targetName: 'Dewi Lestari',
+    amount: 250_000
+  });
+  assert.equal(r4.receipt.adminFee, 0);
+  assert.equal(balBeforeBrisma - r4.accounts.find((a) => a.id === brisko.id).balance, 250_000);
+});
+
+test('transfer UI renders Cara Transfer guide, SKN/RTGS channels, and centered Transfer Online Berhasil popup', () => {
+  const appSrc = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const rootEl = { innerHTML: '' };
+  const dummyEl = {
+    innerHTML: '',
+    textContent: '',
+    value: '',
+    hidden: false,
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector: () => dummyEl,
+    querySelectorAll: () => [],
+    setAttribute() {},
+    removeAttribute() {},
+    hasAttribute: () => false,
+    focus() {}
+  };
+  const handlers = {};
+  const tfForm = {
+    ...dummyEl,
+    id: 'transfer-form',
+    querySelector: (sel) => (sel.includes('channel') ? { value: 'SKN' } : dummyEl),
+    addEventListener: (ev, fn) => { if (ev === 'submit') handlers.tfSubmit = fn; }
+  };
+  const closeModalBtn = {
+    ...dummyEl,
+    addEventListener: (ev, fn) => { if (ev === 'click') handlers.closeModal = fn; }
+  };
+  const fakeDoc = {
+    getElementById: (id) => (
+      id === 'app-root' ? rootEl
+        : id === 'transfer-form' ? tfForm
+          : id === 'btn-close-tx-modal' ? closeModalBtn
+            : dummyEl
+    ),
+    querySelectorAll: () => [],
+    querySelector: () => dummyEl
+  };
+  const mem = createMemoryStorage();
+  const storeForSeed = createStore(mem);
+  storeForSeed.loginDemo();
+
+  const ctx = vm.createContext({
+    BrismaIcons: require('../js/icons.js'),
+    BrismaStore: require('../js/store.js'),
+    BrismaCharts: require('../js/charts.js'),
+    window: { localStorage: mem },
+    location: { search: '?view=transfer', href: 'file:///C:/WEBSITE/brisma-bank/app.html?view=transfer' },
+    history: { replaceState() {} },
+    document: fakeDoc,
+    URL,
+    URLSearchParams,
+    FormData: class {
+      constructor() {
+        const srcAcc = rootEl.innerHTML.match(/<select id="tf-from"[\s\S]*?<option value="([^"]+)"/);
+        this.map = {
+          fromAccountId: srcAcc ? srcAcc[1] : 'acc-brisko-1',
+          toType: 'external',
+          channel: 'SKN',
+          targetBank: 'Bank Mandiri',
+          targetAccountNumber: '133009812345',
+          targetName: 'CV Mitra Sejahtera',
+          amount: '120000000',
+          note: 'Pembayaran proyek'
+        };
+      }
+      get(k) { return this.map[k] ?? null; }
+    },
+    setTimeout: () => 0,
+    structuredClone
+  });
+  ctx.globalThis = ctx;
+  // Seed memory storage inside a store matching ctx
+  const storeInCtx = vm.runInContext(readFileSync(new URL('../js/store.js', import.meta.url), 'utf8') + '; BrismaStore.createStore(window.localStorage).loginDemo();', ctx);
+  assert.ok(storeInCtx);
+  vm.runInContext(appSrc, ctx);
+
+  assert.match(rootEl.innerHTML, /Cara Transfer &amp; Ketentuan/);
+  assert.match(rootEl.innerHTML, /100 jt – 500 jt/);
+  assert.match(rootEl.innerHTML, /Admin Rp 20 rb/);
+  assert.match(rootEl.innerHTML, /500 jt – 1 M/);
+  assert.match(rootEl.innerHTML, /Admin Rp 30 rb/);
+  assert.doesNotMatch(rootEl.innerHTML, /Cabang Teller/i);
+  assert.doesNotMatch(rootEl.innerHTML, /id="tf-limit-help"/);
+  assert.doesNotMatch(rootEl.innerHTML, /Berita acara/);
+
+  assert.ok(handlers.tfSubmit, 'transfer submit handler attached');
+  handlers.tfSubmit({ preventDefault() {} });
+
+  assert.match(rootEl.innerHTML, /id="transfer-popup"/);
+  assert.match(rootEl.innerHTML, /Transfer Online Berhasil/);
+  assert.match(rootEl.innerHTML, /SKN Online/);
+  assert.match(rootEl.innerHTML, /Rp 20\.000/);
+  assert.match(rootEl.innerHTML, /Rp 120\.020\.000/);
+
+  assert.ok(handlers.closeModal, 'close modal button handler attached');
+  handlers.closeModal();
+  assert.doesNotMatch(rootEl.innerHTML, /id="transfer-popup"/);
+});
+
+test('payBill supports Pendidikan and topUp supports ShopeePay/DANA, Pulsa, and Netflix/Disney+ streaming', () => {
+  const store = createStore(createMemoryStorage());
+  store.loginDemo();
+  const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
+
+  // Pendidikan requires eduInstitution
+  assert.throws(() => store.payBill({
+    fromAccountId: brisko.id,
+    category: 'Pendidikan',
+    customerRef: '09021182429001',
+    eduInstitution: '',
+    amount: 2_500_000
+  }), /sekolah \/ kampus/i);
+
+  const balBeforeEdu = store.getState().accounts.find((a) => a.id === brisko.id).balance;
+  store.payBill({
+    fromAccountId: brisko.id,
+    category: 'Pendidikan',
+    customerRef: '09021182429001',
+    eduInstitution: 'Universitas Sriwijaya',
+    amount: 2_500_000
+  });
+  const afterEduState = store.getState();
+  assert.equal(balBeforeEdu - afterEduState.accounts.find((a) => a.id === brisko.id).balance, 2_500_000);
+  assert.match(afterEduState.transactions[0].title, /Tagihan Pendidikan - Universitas Sriwijaya/);
+
+  // E-Wallet ShopeePay & DANA (+ Rp 1.000 admin)
+  const balBeforeEw = afterEduState.accounts.find((a) => a.id === brisko.id).balance;
+  const ewRes = store.topUp({
+    fromAccountId: brisko.id,
+    category: 'ewallet',
+    provider: 'DANA',
+    targetNumber: '081234567890',
+    amount: 100_000
+  });
+  assert.equal(ewRes.receipt.adminFee, 1000);
+  assert.equal(balBeforeEw - ewRes.accounts.find((a) => a.id === brisko.id).balance, 101_000);
+
+  // Pulsa (+ Rp 1.500 admin)
+  const balBeforePulsa = ewRes.accounts.find((a) => a.id === brisko.id).balance;
+  const pulsaRes = store.topUp({
+    fromAccountId: brisko.id,
+    category: 'pulsa',
+    provider: 'Telkomsel',
+    targetNumber: '081234567890',
+    packageId: 'pulsa-50'
+  });
+  assert.equal(pulsaRes.receipt.amount, 50_000);
+  assert.equal(pulsaRes.receipt.adminFee, 1500);
+  assert.equal(balBeforePulsa - pulsaRes.accounts.find((a) => a.id === brisko.id).balance, 51_500);
+
+  // Streaming Netflix & Disney+ (Gratis admin + Voucher code)
+  const balBeforeStr = pulsaRes.accounts.find((a) => a.id === brisko.id).balance;
+  const strRes = store.topUp({
+    fromAccountId: brisko.id,
+    category: 'streaming',
+    provider: 'Disney+',
+    targetNumber: 'rina@example.com',
+    packageId: 'dp-prem-m'
+  });
+  assert.equal(strRes.receipt.amount, 119_000);
+  assert.equal(strRes.receipt.adminFee, 0);
+  assert.match(strRes.receipt.voucherCode, /^VCH-/);
+  assert.equal(balBeforeStr - strRes.accounts.find((a) => a.id === brisko.id).balance, 119_000);
+});
+
+test('Top Up sidebar view & Tagihan Pendidikan render and process via UI', () => {
+  const appSrc = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const rootEl = { innerHTML: '' };
+  const dummyEl = {
+    innerHTML: '',
+    textContent: '',
+    value: '',
+    hidden: false,
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector: () => dummyEl,
+    querySelectorAll: () => [],
+    setAttribute() {},
+    removeAttribute() {},
+    hasAttribute: () => false,
+    focus() {}
+  };
+  const handlers = {};
+  const topForm = {
+    ...dummyEl,
+    id: 'topup-form',
+    querySelector: (sel) => (sel.includes('category') ? { value: 'streaming' } : dummyEl),
+    addEventListener: (ev, fn) => { if (ev === 'submit') handlers.topSubmit = fn; }
+  };
+  const btnNavBill = { ...dummyEl, dataset: { nav: 'tagihan' }, addEventListener: (ev, fn) => { handlers.navBill = fn; } };
+  const fakeDoc = {
+    getElementById: (id) => (id === 'app-root' ? rootEl : id === 'topup-form' ? topForm : dummyEl),
+    querySelectorAll: (sel) => (sel === '[data-nav]' ? [btnNavBill] : []),
+    querySelector: () => dummyEl
+  };
+  const mem = createMemoryStorage();
+  const ctx = vm.createContext({
+    BrismaIcons: require('../js/icons.js'),
+    BrismaStore: require('../js/store.js'),
+    BrismaCharts: require('../js/charts.js'),
+    window: { localStorage: mem },
+    location: { search: '?view=topup', href: 'file:///C:/WEBSITE/brisma-bank/app.html?view=topup' },
+    history: { replaceState() {} },
+    document: fakeDoc,
+    URL,
+    URLSearchParams,
+    FormData: class {
+      constructor() {
+        const srcAcc = rootEl.innerHTML.match(/<select id="top-from"[\s\S]*?<option value="([^"]+)"/);
+        this.map = {
+          fromAccountId: srcAcc ? srcAcc[1] : 'acc-brisko-1',
+          category: 'streaming',
+          provider: 'Netflix',
+          targetNumber: 'rina@example.com',
+          packageId: 'nf-std'
+        };
+      }
+      get(k) { return this.map[k] ?? null; }
+    },
+    setTimeout: () => 0,
+    structuredClone
+  });
+  ctx.globalThis = ctx;
+  vm.runInContext(readFileSync(new URL('../js/store.js', import.meta.url), 'utf8') + '; BrismaStore.createStore(window.localStorage).loginDemo();', ctx);
+  vm.runInContext(appSrc, ctx);
+
+  assert.match(rootEl.innerHTML, /<span>Top Up<\/span>/);
+  assert.match(rootEl.innerHTML, /Top Up &amp; Pembelian Digital/);
+  assert.doesNotMatch(rootEl.innerHTML, /Telkomsel, Indosat, XL, Tri/);
+  assert.doesNotMatch(rootEl.innerHTML, /<span class="method-sub">ShopeePay, DANA<\/span>/);
+  assert.doesNotMatch(rootEl.innerHTML, /<span class="method-sub">Netflix, Disney\+ Hotstar<\/span>/);
+  assert.match(rootEl.innerHTML, /id="top-cat-ewallet"/);
+  assert.match(rootEl.innerHTML, /id="top-cat-pulsa"/);
+  assert.match(rootEl.innerHTML, /id="top-cat-streaming"/);
+
+  assert.ok(handlers.topSubmit, 'topup submit handler attached');
+  handlers.topSubmit({ preventDefault() {} });
+  assert.match(rootEl.innerHTML, /Pembelian Streaming Berhasil/);
+  assert.match(rootEl.innerHTML, /VCH-/);
+
+  assert.ok(handlers.navBill, 'tagihan nav attached');
+  handlers.navBill();
+  assert.match(rootEl.innerHTML, /value="Pendidikan"/);
+  assert.match(rootEl.innerHTML, /bill-edu-inst/);
+});
+
+test('simulateDays applies 30-day Giro BRISGO cycle (jasa giro w/ PPh, Rp 25.000/35.000 admin, min-balance penalty)', () => {
+  assert.equal(BRISGO_CONFIG.perorangan.adminFee, 25_000);
+  assert.equal(BRISGO_CONFIG.perorangan.minBalance, 500_000);
+  assert.equal(BRISGO_CONFIG.perorangan.penaltyFee, 25_000);
+  assert.equal(BRISGO_CONFIG.usaha.adminFee, 35_000);
+  assert.equal(BRISGO_CONFIG.usaha.minBalance, 1_500_000);
+  assert.equal(BRISGO_CONFIG.usaha.penaltyFee, 25_000);
+
+  // 1. Seed Giro Perorangan Rp 18.400.000 (> 7.5M => gets 0.75% p.a net 20% PPh, minus 25.000 admin, 0 penalty)
+  const store = createStore(createMemoryStorage());
+  store.loginDemo();
+
+  const mid = store.simulateDays(15);
+  const giroMid = mid.accounts.find((a) => a.product === 'BRISGO');
+  assert.equal(giroMid.balance, 18_400_000);
+  assert.equal(giroMid.cycleDays, 15);
+
+  const after30 = store.simulateDays(15);
+  const giroEnd = after30.accounts.find((a) => a.product === 'BRISGO');
+  const expectedNetJasa = 18_400_000 * (0.0075 / 12) * 0.8;
+  assert.ok(Math.abs(giroEnd.balance - (18_400_000 + expectedNetJasa - 25_000)) < 0.01);
+  assert.equal(giroEnd.cycleDays, 0);
+  assert.equal(giroEnd.cycleBalanceSum, 0);
+
+  const giroTx = after30.transactions.filter((t) => t.accountId === giroEnd.id);
+  assert.ok(giroTx.some((t) => t.title === 'Jasa Giro Bulanan BRISGO'));
+  assert.ok(giroTx.some((t) => t.title === 'Biaya Administrasi Bulanan BRISGO' && t.amount === 25_000));
+  assert.ok(!giroTx.some((t) => t.title === 'Penalti Saldo Di Bawah Minimum BRISGO'));
+
+  // 2. Giro Usaha with 6.000.000 (>= 5M and <= 7.5M => jasa giro WITHOUT PPh tax, minus 35.000 admin)
+  const usahaAcc = store.openAccount({
+    product: 'BRISGO',
+    giroType: 'usaha',
+    initialAmount: 6_000_000,
+    sourceAccountId: 'acc-brisko-1'
+  });
+  const endUsahaState = store.simulateDays(30);
+  const endUsahaAcc = endUsahaState.accounts.find((a) => a.id === usahaAcc.id);
+  const expectedUsahaJasa = 6_000_000 * (0.0125 / 12);
+  assert.ok(Math.abs(endUsahaAcc.balance - (6_000_000 + expectedUsahaJasa - 35_000)) < 0.01);
+
+  // 3. Giro Perorangan below Rp 500.000 minimum balance => admin 25.000 + penalty 25.000, no jasa giro
+  const storeLow = createStore(createMemoryStorage());
+  storeLow.loginDemo();
+  const giroLow = storeLow.getState().accounts.find((a) => a.product === 'BRISGO');
+  storeLow.transfer({
+    fromAccountId: giroLow.id,
+    toType: 'internal',
+    toAccountId: 'acc-brisko-1',
+    amount: 18_100_000 // leaves Rp 300.000 (< Rp 500.000 minBalance)
+  });
+  const afterLow = storeLow.simulateDays(30);
+  const lowEnd = afterLow.accounts.find((a) => a.id === giroLow.id);
+  assert.equal(lowEnd.balance, 250_000);
+  const lowTx = afterLow.transactions.filter((t) => t.accountId === giroLow.id);
+  assert.ok(!lowTx.some((t) => t.title === 'Jasa Giro Bulanan BRISGO'));
+  assert.ok(lowTx.some((t) => t.title === 'Biaya Administrasi Bulanan BRISGO' && t.amount === 25_000));
+  assert.ok(lowTx.some((t) => t.title === 'Penalti Saldo Di Bawah Minimum BRISGO' && t.amount === 25_000));
+});
+
+test('Topbar +30 Hari button and Rekening view render Giro BRISGO simulation controls', () => {
+  const appSrc = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const rootEl = { innerHTML: '' };
+  const dummyEl = {
+    innerHTML: '',
+    textContent: '',
+    value: '',
+    hidden: false,
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector: () => dummyEl,
+    querySelectorAll: () => [],
+    setAttribute() {},
+    removeAttribute() {},
+    hasAttribute: () => false,
+    focus() {}
+  };
+  const handlers = {};
+  const sim30Btn = {
+    ...dummyEl,
+    id: 'btn-sim-30',
+    addEventListener: (ev, fn) => { if (ev === 'click') handlers.sim30 = fn; }
+  };
+  const fakeDoc = {
+    getElementById: (id) => (id === 'app-root' ? rootEl : id === 'btn-sim-30' ? sim30Btn : dummyEl),
+    querySelectorAll: () => [],
+    querySelector: () => dummyEl
+  };
+  const mem = createMemoryStorage();
+  const ctx = vm.createContext({
+    BrismaIcons: require('../js/icons.js'),
+    BrismaStore: require('../js/store.js'),
+    BrismaCharts: require('../js/charts.js'),
+    window: { localStorage: mem },
+    location: { search: '?view=rekening', href: 'file:///C:/WEBSITE/brisma-bank/app.html?view=rekening' },
+    history: { replaceState() {} },
+    document: fakeDoc,
+    URL,
+    URLSearchParams,
+    setTimeout: (fn) => { fn(); return 0; },
+    structuredClone
+  });
+  ctx.globalThis = ctx;
+  vm.runInContext(readFileSync(new URL('../js/store.js', import.meta.url), 'utf8') + '; BrismaStore.createStore(window.localStorage).loginDemo();', ctx);
+  vm.runInContext(appSrc, ctx);
+
+  assert.match(rootEl.innerHTML, /id="btn-sim-30"/);
+  assert.match(rootEl.innerHTML, /Jasa giro 0\.75% p\.a/);
+  assert.match(rootEl.innerHTML, /Admin Rp 25\.000\/bln/);
+  assert.match(rootEl.innerHTML, /Siklus 0\/30 hari/);
+
+  assert.ok(handlers.sim30, '+30 Hari click handler attached');
+  handlers.sim30();
+  assert.match(rootEl.innerHTML, /Simulasi maju 30 hari selesai/);
+});
+
+test('BRISKO enforces PPh 20%, 30-day admin (Rp 10.000 if avg < 5jt), Rp 50.000 min hold, and closeAccount (Rp 25.000 / Rp 50.000)', () => {
+  const store = createStore(createMemoryStorage());
+  store.registerCustomer({
+    fullName: 'Rina Kusuma',
+    aliasName: 'Rina',
+    nik: '3174095208950004',
+    gender: 'Perempuan',
+    birthPlace: 'Palembang',
+    birthDate: '1995-08-12',
+    maritalStatus: 'Belum Kawin',
+    religion: 'Islam',
+    citizenship: 'WNI',
+    education: 'S1',
+    motherName: 'Siti Hartati',
+    address: 'Jl. Jenderal Sudirman No. 45, Palembang',
+    phone: '081234567890',
+    email: 'rina@example.com',
+    occupation: 'Karyawan Swasta',
+    npwp: '',
+    initialProduct: 'BRISKO',
+    initialDeposit: 2_000_000
+  });
+  const brisko = store.getState().accounts[0];
+
+  // Saldo mengendap minimal Rp 50.000 blocks leaving < 50.000
+  assert.throws(() => store.transfer({
+    fromAccountId: brisko.id,
+    toType: 'external',
+    channel: 'BIFAST',
+    targetBank: 'BCA',
+    targetAccountNumber: '123456',
+    targetName: 'Andi',
+    amount: 1_960_000
+  }), /saldo mengendap minimal Rp 50\.000/i);
+
+  // <= 7.5jt gets gross daily interest (no PPh) and after 30 days (< 5jt avg) gets Rp 10.000 admin
+  let expectedBal = 2_000_000;
+  for (let i = 0; i < 30; i++) {
+    expectedBal += expectedBal * (0.025 / 365);
+  }
+  expectedBal -= BRISKO_ADMIN_FEE;
+  const after30 = store.simulateDays(30);
+  const briskoAfter = after30.accounts.find((a) => a.id === brisko.id);
+  assert.ok(Math.abs(briskoAfter.balance - expectedBal) < 0.01);
+  assert.ok(after30.transactions.some((t) => t.category === 'biaya' && t.title === 'Biaya Administrasi Bulanan BRISKO' && t.amount === BRISKO_ADMIN_FEE));
+
+  // >= 5jt avg waives Rp 10.000 monthly admin
+  store.deposit({ accountId: brisko.id, amount: 4_000_000, method: 'QRIS' });
+  const after60 = store.simulateDays(30);
+  const adminTxCount = after60.transactions.filter((t) => t.title === 'Biaya Administrasi Bulanan BRISKO').length;
+  assert.equal(adminTxCount, 1);
+
+  // Open BRISGO and close BRISKO (transfers remainder minus Rp 25.000 to BRISGO), then close last liquid BRISGO (cash payout minus Rp 50.000)
+  const giro = store.openAccount({ product: 'BRISGO', giroType: 'perorangan', initialAmount: 1_000_000, sourceAccountId: brisko.id });
+  const closeBriskoRes = store.closeAccount({ accountId: brisko.id, targetAccountId: giro.id });
+  assert.equal(closeBriskoRes.closeFee, BRISKO_CLOSE_FEE);
+  assert.equal(closeBriskoRes.payoutMode, 'transfer');
+  assert.equal(closeBriskoRes.accounts.find((a) => a.id === brisko.id).status, 'Ditutup');
+
+  const closeGiroRes = store.closeAccount({ accountId: giro.id });
+  assert.equal(closeGiroRes.closeFee, BRISGO_CLOSE_FEE);
+  assert.equal(closeGiroRes.payoutMode, 'cash');
+  assert.equal(closeGiroRes.accounts.find((a) => a.id === giro.id).status, 'Ditutup');
+});
+
+test('BRISTO ARO modes (non-aro, aro-pokok, aro-pokok-bunga) settle automatically on maturity date', () => {
+  const store = createStore(createMemoryStorage());
+  store.loginDemo();
+  const brisko = store.getState().accounts.find((a) => a.product === 'BRISKO');
+
+  const depNonAro = store.openAccount({
+    product: 'BRISTO',
+    initialAmount: 10_000_000,
+    tenorMonths: 3,
+    aroMode: 'non-aro',
+    sourceAccountId: brisko.id
+  });
+  const depAroPokok = store.openAccount({
+    product: 'BRISTO',
+    initialAmount: 10_000_000,
+    tenorMonths: 3,
+    aroMode: 'aro-pokok',
+    sourceAccountId: brisko.id
+  });
+  const depAroFull = store.openAccount({
+    product: 'BRISTO',
+    initialAmount: 10_000_000,
+    tenorMonths: 3,
+    aroMode: 'aro-pokok-bunga',
+    sourceAccountId: brisko.id
+  });
+
+  const after90 = store.simulateDays(90);
+  const net3M = Math.round(10_000_000 * 0.055 * (3 / 12) * 0.8);
+
+  const nonAroEnd = after90.accounts.find((a) => a.id === depNonAro.id);
+  assert.equal(nonAroEnd.status, 'Jatuh Tempo');
+  assert.equal(nonAroEnd.balance, 0);
+
+  const aroPokokEnd = after90.accounts.find((a) => a.id === depAroPokok.id);
+  assert.equal(aroPokokEnd.status, 'Aktif');
+  assert.equal(aroPokokEnd.balance, 10_000_000);
+  assert.ok(after90.transactions.some((t) => t.title.includes('Bunga ARO Pokok Deposito BRISTO')));
+
+  const aroFullEnd = after90.accounts.find((a) => a.id === depAroFull.id);
+  assert.equal(aroFullEnd.status, 'Aktif');
+  assert.equal(aroFullEnd.balance, 10_000_000 + net3M);
+});
+
+test('BRISKET enforces > 50jt NPWP, > 100jt collateral + Rp 500rb appraisal, 0.1%/day late fee, and earlySettleLoan', () => {
+  const store = createStore(createMemoryStorage());
+  store.registerCustomer({
+    fullName: 'Rina Kusuma',
+    aliasName: 'Rina',
+    nik: '3174095208950004',
+    gender: 'Perempuan',
+    birthPlace: 'Palembang',
+    birthDate: '1995-08-12',
+    maritalStatus: 'Belum Kawin',
+    religion: 'Islam',
+    citizenship: 'WNI',
+    education: 'S1',
+    motherName: 'Siti Hartati',
+    address: 'Jl. Jenderal Sudirman No. 45, Palembang',
+    phone: '081234567890',
+    email: 'rina@example.com',
+    occupation: 'Karyawan Swasta',
+    npwp: '',
+    initialProduct: 'BRISKO',
+    initialDeposit: 5_000_000
+  });
+  const brisko = store.getState().accounts[0];
+
+  // Konsumtif > 50jt requires NPWP
+  assert.throws(() => store.openAccount({
+    product: 'BRISKET',
+    creditType: 'konsumtif',
+    initialAmount: 60_000_000,
+    tenorMonths: 12,
+    sourceAccountId: brisko.id
+  }), /NPWP/i);
+
+  // Produktif > 100jt requires collateral and deducts Rp 500.000 appraisal fee
+  assert.throws(() => store.openAccount({
+    product: 'BRISKET',
+    creditType: 'produktif',
+    initialAmount: 150_000_000,
+    tenorMonths: 24,
+    sourceAccountId: brisko.id
+  }), /agunan/i);
+
+  const loanProd = store.openAccount({
+    product: 'BRISKET',
+    creditType: 'produktif',
+    initialAmount: 150_000_000,
+    tenorMonths: 24,
+    collateralType: 'SHM / SHGB',
+    collateralRef: 'SHM No. 04512',
+    sourceAccountId: brisko.id
+  });
+  assert.equal(loanProd.appraisalFee, BRISKET_APPRAISAL_FEE);
+  assert.equal(
+    loanProd.netDisbursement,
+    150_000_000 - Math.round(150_000_000 * 0.0075) - BRISKET_CONFIG.produktif.adminFee - BRISKET_APPRAISAL_FEE
+  );
+
+  // Simulate 35 days (5 days late past 30) => 0.1%/day late fee
+  const lateState = store.simulateDays(35);
+  const lateLoan = lateState.accounts.find((a) => a.id === loanProd.id);
+  const expectedLateFee = 5 * Math.round(loanProd.monthlyInstallment * 0.001);
+  assert.equal(lateLoan.lateDays, 5);
+  assert.equal(lateLoan.lateFeeAccrued, expectedLateFee);
+
+  // payBill rejects installment without late fee, succeeds with monthlyInstallment + lateFee
+  assert.throws(() => store.payBill({
+    fromAccountId: brisko.id,
+    category: 'BRISKET',
+    customerRef: loanProd.accountNumber,
+    amount: loanProd.monthlyInstallment,
+    brisketAccountId: loanProd.id
+  }), /denda telat/i);
+
+  store.payBill({
+    fromAccountId: brisko.id,
+    category: 'BRISKET',
+    customerRef: loanProd.accountNumber,
+    amount: loanProd.monthlyInstallment + expectedLateFee,
+    brisketAccountId: loanProd.id
+  });
+  const afterPayLoan = store.getState().accounts.find((a) => a.id === loanProd.id);
+  assert.equal(afterPayLoan.lateFeeAccrued, 0);
+  assert.equal(afterPayLoan.remainingInstallments, 23);
+
+  // Early settlement (1.5% penalty for Produktif)
+  const settleRes = store.earlySettleLoan({ loanAccountId: loanProd.id, fromAccountId: brisko.id });
+  assert.equal(settleRes.settlement.penaltyRate, 0.015);
+  assert.equal(settleRes.accounts.find((a) => a.id === loanProd.id).status, 'Lunas');
+});
+
+test('UI renders Riwayat Transaksi, Biaya filter, Tutup Rekening, ARO, and BRISKET early settle', () => {
+  const appSrc = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const rootEl = { innerHTML: '' };
+  const dummyEl = {
+    innerHTML: '',
+    textContent: '',
+    value: '',
+    hidden: false,
+    disabled: false,
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector: () => dummyEl,
+    querySelectorAll: () => [],
+    setAttribute() {},
+    removeAttribute() {},
+    hasAttribute: () => false,
+    focus() {}
+  };
+  const handlers = {};
+  const fakeDoc = {
+    getElementById: (id) => (id === 'app-root' ? rootEl : dummyEl),
+    querySelectorAll: (sel) => (sel === '[data-nav]' ? [{ ...dummyEl, dataset: { nav: 'mutasi' }, addEventListener: (ev, fn) => { handlers.navMutasi = fn; } }] : []),
+    querySelector: () => dummyEl
+  };
+  const mem = createMemoryStorage();
+  const ctx = vm.createContext({
+    BrismaIcons: require('../js/icons.js'),
+    BrismaStore: require('../js/store.js'),
+    BrismaCharts: require('../js/charts.js'),
+    window: { localStorage: mem },
+    location: { search: '?view=rekening', href: 'file:///C:/WEBSITE/brisma-bank/app.html?view=rekening' },
+    history: { replaceState() {} },
+    document: fakeDoc,
+    URL,
+    URLSearchParams,
+    setTimeout: () => 0,
+    structuredClone
+  });
+  ctx.globalThis = ctx;
+  const seeded = vm.runInContext(readFileSync(new URL('../js/store.js', import.meta.url), 'utf8') + '; BrismaStore.createStore(window.localStorage);', ctx);
+  seeded.loginDemo();
+  seeded.openAccount({ product: 'BRISKET', creditType: 'konsumtif', initialAmount: 10_000_000, tenorMonths: 12, sourceAccountId: 'acc-brisko-1' });
+  vm.runInContext(appSrc, ctx);
+
+  assert.match(rootEl.innerHTML, /<span>Riwayat Transaksi<\/span>/);
+  assert.doesNotMatch(rootEl.innerHTML, /Riwayat Mutasi/);
+  assert.match(rootEl.innerHTML, /Tutup Rekening \(Biaya Rp 25 rb\)/);
+  assert.match(rootEl.innerHTML, /Tutup Rekening \(Biaya Rp 50 rb\)/);
+  assert.match(rootEl.innerHTML, /Lunasi Dipercepat \(Penalti 2,0%\)/);
+  assert.match(rootEl.innerHTML, /id="open-aro"/);
+  assert.match(rootEl.innerHTML, /id="open-npwp"/);
+  assert.match(rootEl.innerHTML, /id="open-col-ref"/);
+
+  handlers.navMutasi();
+  assert.match(rootEl.innerHTML, /Riwayat Transaksi Lengkap/);
+  assert.match(rootEl.innerHTML, /<option value="biaya"/);
 });
