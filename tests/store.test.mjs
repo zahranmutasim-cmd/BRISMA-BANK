@@ -55,8 +55,21 @@ test('BRISKO rate boundary and daily compounding threshold crossing', () => {
   const store = createStore(storage);
   store.registerCustomer({
     fullName: 'Siti Aminah',
+    aliasName: 'Siti',
+    nik: '3174096504920001',
+    gender: 'Perempuan',
+    birthPlace: 'Palembang',
+    birthDate: '1992-04-25',
+    maritalStatus: 'Kawin',
+    religion: 'Islam',
+    citizenship: 'WNI',
+    education: 'S1',
+    motherName: 'Aminah Putri',
+    address: 'Jl. Merdeka No. 12, Palembang',
     email: 'siti@example.com',
     phone: '08123456789',
+    occupation: 'Wiraswasta',
+    npwp: '',
     initialProduct: 'BRISKO',
     initialDeposit: 140000000
   });
@@ -281,9 +294,10 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
   };
   const handlers = {};
   const btnDemo = { ...dummyEl, addEventListener: (ev, fn) => { handlers.demo = fn; } };
+  const btnNavRek = { ...dummyEl, dataset: { nav: 'rekening' }, addEventListener: (ev, fn) => { handlers.navRek = fn; } };
   const fakeDoc = {
     getElementById: (id) => (id === 'app-root' ? rootEl : id === 'btn-demo-login' ? btnDemo : dummyEl),
-    querySelectorAll: () => [],
+    querySelectorAll: (sel) => (sel === '[data-nav]' ? [btnNavRek] : []),
     querySelector: () => dummyEl
   };
   const mem = createMemoryStorage();
@@ -303,8 +317,53 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
   });
   ctx.globalThis = ctx;
   vm.runInContext(appSrc, ctx);
-  assert.match(rootEl.innerHTML, /Portal Aplikasi Nasabah/);
+  assert.match(rootEl.innerHTML, /Formulir Pembukaan Rekening Bank/);
+  for (const field of [
+    'fullName', 'aliasName', 'nik', 'gender', 'birthPlace', 'birthDate',
+    'maritalStatus', 'religion', 'citizenship', 'education', 'motherName',
+    'address', 'phone', 'email', 'occupation', 'npwp'
+  ]) {
+    assert.ok(rootEl.innerHTML.includes(`name="${field}"`), `Missing gate input ${field}`);
+  }
   assert.ok(handlers.demo, 'demo login button handler attached');
   handlers.demo();
   assert.match(rootEl.innerHTML, /Total Saldo Simpanan/);
+  assert.ok(handlers.navRek, 'rekening nav button handler attached');
+  handlers.navRek();
+  assert.match(rootEl.innerHTML, /Data Profil Nasabah/);
+  assert.match(rootEl.innerHTML, /Sri Wahyuni/);
+  assert.match(rootEl.innerHTML, /Manajer Operasional/);
+});
+
+test('registerCustomer validates KYC fields (16-digit NIK, mandatory fields, optional NPWP)', () => {
+  const basePayload = {
+    fullName: 'Rina Kusuma',
+    aliasName: 'Rina',
+    nik: '3174095208950004',
+    gender: 'Perempuan',
+    birthPlace: 'Palembang',
+    birthDate: '1995-08-12',
+    maritalStatus: 'Belum Kawin',
+    religion: 'Islam',
+    citizenship: 'WNI',
+    education: 'S1',
+    motherName: 'Siti Hartati',
+    address: 'Jl. Jenderal Sudirman No. 45, Palembang',
+    phone: '081234567890',
+    email: 'rina@example.com',
+    occupation: 'Karyawan Swasta',
+    npwp: '',
+    initialProduct: 'BRISKO',
+    initialDeposit: 1000000
+  };
+
+  const store = createStore(createMemoryStorage());
+  assert.throws(() => store.registerCustomer({ ...basePayload, nik: '12345' }), /16 digit/i);
+  assert.throws(() => store.registerCustomer({ ...basePayload, motherName: '' }), /ibu kandung/i);
+  assert.throws(() => store.registerCustomer({ ...basePayload, npwp: '123' }), /NPWP/i);
+
+  const st = store.registerCustomer(basePayload);
+  assert.equal(st.customer.nik, '3174095208950004');
+  assert.equal(st.customer.motherName, 'Siti Hartati');
+  assert.equal(st.customer.npwp, '');
 });

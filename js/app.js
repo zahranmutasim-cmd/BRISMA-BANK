@@ -129,64 +129,172 @@ function renderGate() {
         </section>
 
         <section class="gate-form-pane">
-          <h2>Daftar Akun Nasabah Baru</h2>
-          <p>Isi data ringkas di bawah untuk langsung memulai simulasi dari nol.</p>
+          <h2>Formulir Pembukaan Rekening Bank</h2>
+          <p>Lengkapi data identitas nasabah di bawah dan pilih produk pembuka untuk langsung memulai simulasi rekening.</p>
 
           <form id="register-form" class="app-form" novalidate style="margin-top: var(--space-lg);">
             <div id="gate-feedback" class="form-feedback" aria-live="polite"></div>
 
-            <div class="field">
-              <label for="reg-name">Nama lengkap</label>
-              <input id="reg-name" name="fullName" type="text" autocomplete="name" required value="Rina Kusuma">
-              <span class="field-help" id="reg-name-err"></span>
-            </div>
+            <fieldset class="gate-section">
+              <legend>1. Data Identitas Diri</legend>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-name">Nama lengkap</label>
+                  <input id="reg-name" name="fullName" type="text" autocomplete="name" required value="Rina Kusuma">
+                </div>
+                <div class="field">
+                  <label for="reg-alias">Nama alias / panggilan</label>
+                  <input id="reg-alias" name="aliasName" type="text" autocomplete="nickname" required value="Rina">
+                </div>
+              </div>
 
-            <div class="form-row-2">
-              <div class="field">
-                <label for="reg-email">Email</label>
-                <input id="reg-email" name="email" type="email" autocomplete="email" value="rina.kusuma@example.com">
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-nik">NIK / No. Identitas (16 digit)</label>
+                  <input id="reg-nik" name="nik" type="text" inputmode="numeric" maxlength="16" required value="3174095208950004">
+                </div>
+                <div class="field">
+                  <label for="reg-gender">Jenis kelamin</label>
+                  <select id="reg-gender" name="gender" required>
+                    <option value="Perempuan" selected>Perempuan</option>
+                    <option value="Laki-laki">Laki-laki</option>
+                  </select>
+                </div>
               </div>
-              <div class="field">
-                <label for="reg-phone">Nomor HP</label>
-                <input id="reg-phone" name="phone" type="tel" autocomplete="tel" value="0812-3456-7890">
-              </div>
-            </div>
 
-            <div class="form-row-2">
-              <div class="field">
-                <label for="reg-prod">Produk pembuka</label>
-                <select id="reg-prod" name="initialProduct">
-                  <option value="BRISKO">Tabungan BRISKO (min. Rp 100 rb)</option>
-                  <option value="BRISTO">Deposito BRISTO (min. Rp 1 jt)</option>
-                  <option value="BRISGO">Giro BRISGO (min. Rp 500 rb)</option>
-                </select>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-bplace">Tempat lahir</label>
+                  <input id="reg-bplace" name="birthPlace" type="text" required value="Palembang">
+                </div>
+                <div class="field">
+                  <label for="reg-bdate">Tanggal lahir</label>
+                  <input id="reg-bdate" name="birthDate" type="date" autocomplete="bday" required value="1995-08-12">
+                </div>
               </div>
-              <div class="field">
-                <label for="reg-amt">Setoran awal (Rp)</label>
-                <input id="reg-amt" name="initialDeposit" type="number" min="100000" step="100000" value="5000000" required>
-              </div>
-            </div>
+            </fieldset>
 
-            <div class="form-row-2" id="reg-extra" hidden>
-              <div class="field" id="reg-tenor-wrap" hidden>
-                <label for="reg-tenor">Tenor BRISTO</label>
-                <select id="reg-tenor" name="bristoTenor">
-                  <option value="3">3 bulan (5,5% p.a)</option>
-                  <option value="6">6 bulan (6,0% p.a)</option>
-                  <option value="9">9 bulan (6,5% p.a)</option>
-                  <option value="12" selected>12 bulan (7,0% p.a)</option>
-                </select>
+            <fieldset class="gate-section">
+              <legend>2. Data Pribadi &amp; Keluarga</legend>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-marital">Status perkawinan</label>
+                  <select id="reg-marital" name="maritalStatus" required>
+                    <option value="Belum Kawin" selected>Belum Kawin</option>
+                    <option value="Kawin">Kawin</option>
+                    <option value="Cerai Hidup">Cerai Hidup</option>
+                    <option value="Cerai Mati">Cerai Mati</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="reg-religion">Agama</label>
+                  <select id="reg-religion" name="religion" required>
+                    <option value="Islam" selected>Islam</option>
+                    <option value="Kristen Protestan">Kristen Protestan</option>
+                    <option value="Katolik">Katolik</option>
+                    <option value="Hindu">Hindu</option>
+                    <option value="Buddha">Buddha</option>
+                    <option value="Konghucu">Konghucu</option>
+                  </select>
+                </div>
               </div>
-              <div class="field" id="reg-giro-wrap" hidden>
-                <label for="reg-giro">Jenis Giro BRISGO</label>
-                <select id="reg-giro" name="giroType">
-                  <option value="perorangan">Perorangan (min. Rp 500 rb)</option>
-                  <option value="usaha">Badan usaha (min. Rp 1 jt)</option>
-                </select>
-              </div>
-            </div>
 
-            <button type="submit" class="app-btn app-btn--primary">Buat Akun dan Masuk</button>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-citizenship">Kewarganegaraan</label>
+                  <select id="reg-citizenship" name="citizenship" required>
+                    <option value="WNI" selected>WNI (Warga Negara Indonesia)</option>
+                    <option value="WNA">WNA (Warga Negara Asing)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="reg-edu">Pendidikan terakhir</label>
+                  <select id="reg-edu" name="education" required>
+                    <option value="SD">SD</option>
+                    <option value="SMP">SMP</option>
+                    <option value="SMA/SMK">SMA / SMK</option>
+                    <option value="D3">D3</option>
+                    <option value="S1" selected>S1</option>
+                    <option value="S2">S2</option>
+                    <option value="S3">S3</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="reg-mother">Nama ibu kandung</label>
+                <input id="reg-mother" name="motherName" type="text" required value="Siti Hartati">
+              </div>
+            </fieldset>
+
+            <fieldset class="gate-section">
+              <legend>3. Alamat, Kontak &amp; Pekerjaan</legend>
+              <div class="field">
+                <label for="reg-address">Alamat tempat tinggal</label>
+                <textarea id="reg-address" name="address" rows="2" autocomplete="street-address" required>Jl. Jenderal Sudirman No. 45, Ilir Timur I, Palembang</textarea>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-phone">No. HP aktif</label>
+                  <input id="reg-phone" name="phone" type="tel" autocomplete="tel" required value="0812-3456-7890">
+                </div>
+                <div class="field">
+                  <label for="reg-email">Email</label>
+                  <input id="reg-email" name="email" type="email" autocomplete="email" required value="rina.kusuma@example.com">
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-occupation">Pekerjaan</label>
+                  <input id="reg-occupation" name="occupation" type="text" required value="Karyawan Swasta">
+                </div>
+                <div class="field">
+                  <label for="reg-npwp">NPWP <span class="field-opt">(Opsional)</span></label>
+                  <input id="reg-npwp" name="npwp" type="text" placeholder="Opsional, mis. 09.254.294.3-407.000">
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="gate-section">
+              <legend>4. Produk Pembuka &amp; Setoran Awal</legend>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-prod">Produk pembuka</label>
+                  <select id="reg-prod" name="initialProduct">
+                    <option value="BRISKO">Tabungan BRISKO (min. Rp 100 rb)</option>
+                    <option value="BRISTO">Deposito BRISTO (min. Rp 1 jt)</option>
+                    <option value="BRISGO">Giro BRISGO (min. Rp 500 rb)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="reg-amt">Setoran awal (Rp)</label>
+                  <input id="reg-amt" name="initialDeposit" type="number" min="100000" step="100000" value="5000000" required>
+                </div>
+              </div>
+
+              <div class="form-row-2" id="reg-extra" hidden>
+                <div class="field" id="reg-tenor-wrap" hidden>
+                  <label for="reg-tenor">Tenor BRISTO</label>
+                  <select id="reg-tenor" name="bristoTenor">
+                    <option value="3">3 bulan (5,5% p.a)</option>
+                    <option value="6">6 bulan (6,0% p.a)</option>
+                    <option value="9">9 bulan (6,5% p.a)</option>
+                    <option value="12" selected>12 bulan (7,0% p.a)</option>
+                  </select>
+                </div>
+                <div class="field" id="reg-giro-wrap" hidden>
+                  <label for="reg-giro">Jenis Giro BRISGO</label>
+                  <select id="reg-giro" name="giroType">
+                    <option value="perorangan">Perorangan (min. Rp 500 rb)</option>
+                    <option value="usaha">Badan usaha (min. Rp 1 jt)</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <button type="submit" class="app-btn app-btn--primary">Buka Rekening &amp; Masuk</button>
           </form>
         </section>
       </div>
@@ -211,14 +319,28 @@ function renderGate() {
 
   const regForm = document.getElementById('register-form');
   regForm.addEventListener('input', (ev) => clearFieldInvalid(ev.target));
+  regForm.addEventListener('change', (ev) => clearFieldInvalid(ev.target));
   regForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(regForm);
     try {
       store.registerCustomer({
         fullName: fd.get('fullName'),
-        email: fd.get('email'),
+        aliasName: fd.get('aliasName'),
+        nik: fd.get('nik'),
+        gender: fd.get('gender'),
+        birthPlace: fd.get('birthPlace'),
+        birthDate: fd.get('birthDate'),
+        maritalStatus: fd.get('maritalStatus'),
+        religion: fd.get('religion'),
+        citizenship: fd.get('citizenship'),
+        education: fd.get('education'),
+        motherName: fd.get('motherName'),
+        address: fd.get('address'),
         phone: fd.get('phone'),
+        email: fd.get('email'),
+        occupation: fd.get('occupation'),
+        npwp: fd.get('npwp'),
         initialProduct: fd.get('initialProduct'),
         initialDeposit: fd.get('initialDeposit'),
         giroType: fd.get('giroType'),
@@ -226,9 +348,8 @@ function renderGate() {
       });
       render();
     } catch (err) {
-      const target = /nama/i.test(err.message)
-        ? document.getElementById('reg-name')
-        : document.getElementById('reg-amt');
+      const target = (err.field && regForm.querySelector(`[name="${err.field}"]`))
+        || (/nama/i.test(err.message) ? document.getElementById('reg-name') : document.getElementById('reg-amt'));
       showFormError(regForm, err.message, target);
     }
   });
@@ -434,14 +555,48 @@ function renderRekening(st) {
     `;
   }).join('');
 
+  const c = st.customer || {};
+  const maskedNik = c.nik
+    ? (st.hideBalances ? `${c.nik.slice(0, 4)}••••••••${c.nik.slice(-4)}` : c.nik)
+    : '-';
+  const ttlText = c.birthPlace || c.birthDate
+    ? `${c.birthPlace || '-'}${c.birthDate ? `, ${formatDateID(c.birthDate)}` : ''}`
+    : '-';
+
   return `
     <div class="two-col-work">
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Daftar Rekening &amp; Produk Aktif</h2>
-        </div>
-        <div class="account-rows">${accountCards}</div>
-      </section>
+      <div class="rekening-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Daftar Rekening &amp; Produk Aktif</h2>
+          </div>
+          <div class="account-rows">${accountCards}</div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Data Profil Nasabah</h2>
+            <span class="topbar-meta">${escapeHTML(c.cif || '-')}</span>
+          </div>
+          <dl class="summary-dl">
+            <div class="summary-row"><dt>Nama lengkap</dt><dd>${escapeHTML(c.fullName || '-')}</dd></div>
+            <div class="summary-row"><dt>Nama alias / panggilan</dt><dd>${escapeHTML(c.aliasName || '-')}</dd></div>
+            <div class="summary-row"><dt>NIK / No. Identitas</dt><dd>${escapeHTML(maskedNik)}</dd></div>
+            <div class="summary-row"><dt>Jenis kelamin</dt><dd>${escapeHTML(c.gender || '-')}</dd></div>
+            <div class="summary-row"><dt>Tempat, tanggal lahir</dt><dd>${escapeHTML(ttlText)}</dd></div>
+            <div class="summary-row"><dt>Status perkawinan</dt><dd>${escapeHTML(c.maritalStatus || '-')}</dd></div>
+            <div class="summary-row"><dt>Agama</dt><dd>${escapeHTML(c.religion || '-')}</dd></div>
+            <div class="summary-row"><dt>Kewarganegaraan</dt><dd>${escapeHTML(c.citizenship || '-')}</dd></div>
+            <div class="summary-row"><dt>Pendidikan terakhir</dt><dd>${escapeHTML(c.education || '-')}</dd></div>
+            <div class="summary-row"><dt>Nama ibu kandung</dt><dd>${escapeHTML(st.hideBalances && c.motherName ? '••••••••' : (c.motherName || '-'))}</dd></div>
+            <div class="summary-row"><dt>Alamat tempat tinggal</dt><dd>${escapeHTML(c.address || '-')}</dd></div>
+            <div class="summary-row"><dt>No. HP aktif</dt><dd>${escapeHTML(c.phone || '-')}</dd></div>
+            <div class="summary-row"><dt>Email</dt><dd>${escapeHTML(c.email || '-')}</dd></div>
+            <div class="summary-row"><dt>Pekerjaan</dt><dd>${escapeHTML(c.occupation || '-')}</dd></div>
+            <div class="summary-row"><dt>NPWP (opsional)</dt><dd>${escapeHTML(c.npwp || 'Tidak diisi')}</dd></div>
+          </dl>
+        </section>
+      </div>
 
       <section class="panel panel--tinted">
         <div class="panel-head">

@@ -59,8 +59,21 @@ function buildSeedState() {
     nextSeq: 12,
     customer: {
       fullName: 'Budi Santoso',
+      aliasName: 'Budi',
+      nik: '3174081505900002',
+      gender: 'Laki-laki',
+      birthPlace: 'Jakarta',
+      birthDate: '1990-05-15',
+      maritalStatus: 'Kawin',
+      religion: 'Islam',
+      citizenship: 'WNI',
+      education: 'S1',
+      motherName: 'Sri Wahyuni',
+      address: 'Jl. Kemang Raya No. 18, Jakarta Selatan',
       email: 'budi.santoso@example.com',
       phone: '0812-8800-1122',
+      occupation: 'Manajer Operasional',
+      npwp: '09.254.294.3-407.000',
       cif: 'CIF-880142',
       cardNumber: '4829 7700 3190 7865',
       cardExpiry: '11/30'
@@ -308,9 +321,77 @@ function createStore(storage = defaultStorage()) {
     return state.hideBalances;
   }
 
-  function registerCustomer({ fullName, email, phone, initialProduct = 'BRISKO', initialDeposit = 1_000_000, giroType = 'perorangan', bristoTenor = 12 }) {
-    const cleanName = String(fullName || '').trim();
-    if (cleanName.length < 3) throw new Error('Nama lengkap minimal 3 karakter.');
+  function fieldError(message, field) {
+    return Object.assign(new Error(message), { field });
+  }
+
+  function requireText(val, label, field, minLen = 2) {
+    const clean = String(val || '').trim();
+    if (clean.length < minLen) {
+      throw fieldError(`${label} wajib diisi (minimal ${minLen} karakter).`, field);
+    }
+    return clean;
+  }
+
+  function registerCustomer({
+    fullName,
+    aliasName,
+    nik,
+    gender,
+    birthPlace,
+    birthDate,
+    maritalStatus,
+    religion,
+    citizenship,
+    education,
+    motherName,
+    address,
+    phone,
+    email,
+    occupation,
+    npwp = '',
+    initialProduct = 'BRISKO',
+    initialDeposit = 1_000_000,
+    giroType = 'perorangan',
+    bristoTenor = 12
+  }) {
+    const cleanName = requireText(fullName, 'Nama lengkap', 'fullName', 3);
+    const cleanAlias = requireText(aliasName, 'Nama alias / panggilan', 'aliasName', 2);
+    const cleanNik = String(nik || '').replace(/\s+/g, '');
+    if (!/^\d{16}$/.test(cleanNik)) {
+      throw fieldError('NIK / No. Identitas wajib berisi 16 digit angka.', 'nik');
+    }
+    const cleanGender = requireText(gender, 'Jenis kelamin', 'gender', 4);
+    const cleanBirthPlace = requireText(birthPlace, 'Tempat lahir', 'birthPlace', 2);
+    const cleanBirthDate = String(birthDate || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanBirthDate) || Number.isNaN(Date.parse(cleanBirthDate))) {
+      throw fieldError('Tanggal lahir wajib diisi dengan benar.', 'birthDate');
+    }
+    const cleanMarital = requireText(maritalStatus, 'Status perkawinan', 'maritalStatus', 3);
+    const cleanReligion = requireText(religion, 'Agama', 'religion', 3);
+    const cleanCitizenship = requireText(citizenship, 'Kewarganegaraan', 'citizenship', 3);
+    const cleanEducation = requireText(education, 'Pendidikan terakhir', 'education', 2);
+    const cleanMother = requireText(motherName, 'Nama ibu kandung', 'motherName', 3);
+    const cleanAddress = requireText(address, 'Alamat tempat tinggal', 'address', 8);
+
+    const cleanPhone = String(phone || '').trim();
+    if (cleanPhone.replace(/\D/g, '').length < 9) {
+      throw fieldError('No. HP aktif wajib diisi minimal 9 digit angka.', 'phone');
+    }
+    const cleanEmail = String(email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw fieldError('Alamat email wajib diisi dengan format yang valid.', 'email');
+    }
+    const cleanOccupation = requireText(occupation, 'Pekerjaan', 'occupation', 2);
+
+    const cleanNpwp = String(npwp || '').trim();
+    if (cleanNpwp) {
+      const npwpDigits = cleanNpwp.replace(/\D/g, '');
+      if (npwpDigits.length !== 15 && npwpDigits.length !== 16) {
+        throw fieldError('Jika diisi, NPWP harus 15 atau 16 digit angka.', 'npwp');
+      }
+    }
+
     const amount = parseAmount(initialDeposit, 'Setoran awal');
 
     const minMap = {
@@ -320,7 +401,7 @@ function createStore(storage = defaultStorage()) {
     };
     const minReq = minMap[initialProduct] || 100_000;
     if (amount < minReq) {
-      throw new Error(`Setoran awal minimal untuk ${initialProduct} adalah Rp ${minReq.toLocaleString('id-ID')}.`);
+      throw fieldError(`Setoran awal minimal untuk ${initialProduct} adalah Rp ${minReq.toLocaleString('id-ID')}.`, 'initialDeposit');
     }
 
     state = {
@@ -333,8 +414,21 @@ function createStore(storage = defaultStorage()) {
       nextSeq: 2,
       customer: {
         fullName: cleanName,
-        email: String(email || 'nasabah@example.com').trim(),
-        phone: String(phone || '0812-0000-0000').trim(),
+        aliasName: cleanAlias,
+        nik: cleanNik,
+        gender: cleanGender,
+        birthPlace: cleanBirthPlace,
+        birthDate: cleanBirthDate,
+        maritalStatus: cleanMarital,
+        religion: cleanReligion,
+        citizenship: cleanCitizenship,
+        education: cleanEducation,
+        motherName: cleanMother,
+        address: cleanAddress,
+        phone: cleanPhone,
+        email: cleanEmail,
+        occupation: cleanOccupation,
+        npwp: cleanNpwp,
         cif: `CIF-${Math.floor(100000 + Math.random() * 899999)}`,
         cardNumber: '4829 7700 4410 2026',
         cardExpiry: '11/30'
