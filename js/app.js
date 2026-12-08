@@ -26,6 +26,7 @@ const VIEWS = [
 const ui = {
   view: getInitialView(),
   feedback: null,
+  gateDraft: null,
   mutasiFilter: { search: '', category: 'all', accountId: 'all', page: 1 }
 };
 
@@ -100,6 +101,224 @@ function brandLogoSVG() {
 }
 
 function renderGate() {
+  const st = store.getState();
+  const pending = st.pendingOpening;
+  const d = ui.gateDraft || {};
+  const dc = d.customer || {};
+  const prodVal = d.initialProduct === 'BRISGO' ? 'BRISGO' : 'BRISKO';
+  const giroVal = d.giroType === 'usaha' ? 'usaha' : 'perorangan';
+  const branchVal = d.branch || 'Kantor Cabang Utama Palembang';
+
+  const productLabel = pending
+    ? (pending.initialProduct === 'BRISGO'
+      ? `Giro ${pending.giroType === 'usaha' ? 'Usaha' : 'Perorangan'} BRISGO`
+      : 'Tabungan Harian BRISKO')
+    : '';
+
+  const rightPaneHtml = pending ? `
+    <section class="gate-form-pane">
+      <h2>Slip Setoran Awal Teller Cabang</h2>
+      <p>Setoran awal pembukaan rekening dilakukan secara tatap muka di Teller cabang (tidak melalui pembayaran online).</p>
+
+      <div class="teller-slip">
+        <div class="teller-slip__head">
+          <div>
+            <span class="field-opt">Kode Referensi Teller</span>
+            <div class="teller-slip__code">${escapeHTML(pending.refCode)}</div>
+          </div>
+          <span class="status-badge status-badge--warn">${escapeHTML(pending.status)}</span>
+        </div>
+
+        <dl class="summary-dl">
+          <div class="summary-row"><dt>Nama calon nasabah</dt><dd>${escapeHTML(pending.customer.fullName)}</dd></div>
+          <div class="summary-row"><dt>NIK / No. Identitas</dt><dd>${escapeHTML(pending.customer.nik)}</dd></div>
+          <div class="summary-row"><dt>Produk pembuka</dt><dd>${escapeHTML(productLabel)}</dd></div>
+          <div class="summary-row"><dt>Cabang penyetoran</dt><dd>${escapeHTML(pending.branch)}</dd></div>
+          <div class="summary-row"><dt>Nominal setoran awal tunai</dt><dd>${escapeHTML(formatIDR(pending.initialDeposit))}</dd></div>
+        </dl>
+
+        <p class="field-help">Tunjukkan kode referensi ini kepada petugas Teller cabang saat menyerahkan uang tunai setoran awal. Begitu diverifikasi Teller, rekening akan otomatis aktif terbuka.</p>
+      </div>
+
+      <div class="teller-actions">
+        <button type="button" id="btn-teller-confirm" class="app-btn app-btn--primary">
+          ${renderIcon('check', 16)} Konfirmasi Setoran Diterima Teller
+        </button>
+        <button type="button" id="btn-teller-cancel" class="app-btn">Kembali &amp; Ubah Data</button>
+      </div>
+    </section>
+  ` : `
+    <section class="gate-form-pane">
+      <h2>Formulir Pembukaan Rekening Bank</h2>
+      <p>Lengkapi data identitas nasabah di bawah, lalu ajukan slip setoran awal tunai ke Teller cabang.</p>
+
+      <form id="register-form" class="app-form" novalidate style="margin-top: var(--space-lg);">
+        <div id="gate-feedback" class="form-feedback" aria-live="polite"></div>
+
+        <fieldset class="gate-section">
+          <legend>1. Data Identitas Diri</legend>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="reg-name">Nama lengkap</label>
+              <input id="reg-name" name="fullName" type="text" autocomplete="name" required value="${escapeHTML(dc.fullName || 'Rina Kusuma')}">
+            </div>
+            <div class="field">
+              <label for="reg-alias">Nama alias / panggilan</label>
+              <input id="reg-alias" name="aliasName" type="text" autocomplete="nickname" required value="${escapeHTML(dc.aliasName || 'Rina')}">
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="reg-nik">NIK / No. Identitas (16 digit)</label>
+              <input id="reg-nik" name="nik" type="text" inputmode="numeric" maxlength="16" required value="${escapeHTML(dc.nik || '3174095208950004')}">
+            </div>
+            <div class="field">
+              <label for="reg-gender">Jenis kelamin</label>
+              <select id="reg-gender" name="gender" required>
+                <option value="Perempuan" ${(dc.gender || 'Perempuan') === 'Perempuan' ? 'selected' : ''}>Perempuan</option>
+                <option value="Laki-laki" ${dc.gender === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="reg-bplace">Tempat lahir</label>
+              <input id="reg-bplace" name="birthPlace" type="text" required value="${escapeHTML(dc.birthPlace || 'Palembang')}">
+            </div>
+            <div class="field">
+              <label for="reg-bdate">Tanggal lahir</label>
+              <input id="reg-bdate" name="birthDate" type="date" autocomplete="bday" required value="${escapeHTML(dc.birthDate || '1995-08-12')}">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="gate-section">
+          <legend>2. Data Pribadi &amp; Keluarga</legend>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="reg-marital">Status perkawinan</label>
+              <select id="reg-marital" name="maritalStatus" required>
+                <option value="Belum Kawin" ${(dc.maritalStatus || 'Belum Kawin') === 'Belum Kawin' ? 'selected' : ''}>Belum Kawin</option>
+                <option value="Kawin" ${dc.maritalStatus === 'Kawin' ? 'selected' : ''}>Kawin</option>
+                <option value="Cerai Hidup" ${dc.maritalStatus === 'Cerai Hidup' ? 'selected' : ''}>Cerai Hidup</option>
+                <option value="Cerai Mati" ${dc.maritalStatus === 'Cerai Mati' ? 'selected' : ''}>Cerai Mati</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reg-religion">Agama</label>
+              <select id="reg-religion" name="religion" required>
+                <option value="Islam" ${(dc.religion || 'Islam') === 'Islam' ? 'selected' : ''}>Islam</option>
+                <option value="Kristen Protestan" ${dc.religion === 'Kristen Protestan' ? 'selected' : ''}>Kristen Protestan</option>
+                <option value="Katolik" ${dc.religion === 'Katolik' ? 'selected' : ''}>Katolik</option>
+                <option value="Hindu" ${dc.religion === 'Hindu' ? 'selected' : ''}>Hindu</option>
+                <option value="Buddha" ${dc.religion === 'Buddha' ? 'selected' : ''}>Buddha</option>
+                <option value="Konghucu" ${dc.religion === 'Konghucu' ? 'selected' : ''}>Konghucu</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="reg-citizenship">Kewarganegaraan</label>
+              <select id="reg-citizenship" name="citizenship" required>
+                <option value="WNI" ${(dc.citizenship || 'WNI') === 'WNI' ? 'selected' : ''}>WNI (Warga Negara Indonesia)</option>
+                <option value="WNA" ${dc.citizenship === 'WNA' ? 'selected' : ''}>WNA (Warga Negara Asing)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reg-edu">Pendidikan terakhir</label>
+              <select id="reg-edu" name="education" required>
+                <option value="SD" ${dc.education === 'SD' ? 'selected' : ''}>SD</option>
+                <option value="SMP" ${dc.education === 'SMP' ? 'selected' : ''}>SMP</option>
+                <option value="SMA/SMK" ${dc.education === 'SMA/SMK' ? 'selected' : ''}>SMA / SMK</option>
+                <option value="D3" ${dc.education === 'D3' ? 'selected' : ''}>D3</option>
+                <option value="S1" ${(dc.education || 'S1') === 'S1' ? 'selected' : ''}>S1</option>
+                <option value="S2" ${dc.education === 'S2' ? 'selected' : ''}>S2</option>
+                <option value="S3" ${dc.education === 'S3' ? 'selected' : ''}>S3</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="reg-mother">Nama ibu kandung</label>
+            <input id="reg-mother" name="motherName" type="text" required value="${escapeHTML(dc.motherName || 'Siti Hartati')}">
+          </div>
+        </fieldset>
+
+        <fieldset class="gate-section">
+          <legend>3. Alamat, Kontak &amp; Pekerjaan</legend>
+          <div class="field">
+            <label for="reg-address">Alamat tempat tinggal</label>
+            <textarea id="reg-address" name="address" rows="2" autocomplete="street-address" required>${escapeHTML(dc.address || 'Jl. Jenderal Sudirman No. 45, Ilir Timur I, Palembang')}</textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="reg-phone">No. HP aktif</label>
+              <input id="reg-phone" name="phone" type="tel" autocomplete="tel" required value="${escapeHTML(dc.phone || '0812-3456-7890')}">
+            </div>
+            <div class="field">
+              <label for="reg-email">Email</label>
+              <input id="reg-email" name="email" type="email" autocomplete="email" required value="${escapeHTML(dc.email || 'rina.kusuma@example.com')}">
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="reg-occupation">Pekerjaan</label>
+              <input id="reg-occupation" name="occupation" type="text" required value="${escapeHTML(dc.occupation || 'Karyawan Swasta')}">
+            </div>
+            <div class="field">
+              <label for="reg-npwp">NPWP <span class="field-opt">(Opsional)</span></label>
+              <input id="reg-npwp" name="npwp" type="text" placeholder="Opsional, mis. 09.254.294.3-407.000" value="${escapeHTML(dc.npwp || '')}">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="gate-section">
+          <legend>4. Produk Pembuka &amp; Setoran Awal (via Teller Cabang)</legend>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="reg-prod">Produk pembuka</label>
+              <select id="reg-prod" name="initialProduct">
+                <option value="BRISKO" ${prodVal === 'BRISKO' ? 'selected' : ''}>Tabungan BRISKO (min. Rp 100 rb)</option>
+                <option value="BRISGO" ${prodVal === 'BRISGO' ? 'selected' : ''}>Giro BRISGO (min. Rp 500 rb)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reg-amt">Setoran awal tunai di Teller (Rp)</label>
+              <input id="reg-amt" name="initialDeposit" type="number" min="100000" step="100000" value="${escapeHTML(d.initialDeposit || 5000000)}" required>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="reg-branch">Cabang Teller penyetoran</label>
+              <select id="reg-branch" name="branch">
+                <option value="Kantor Cabang Utama Palembang" ${branchVal === 'Kantor Cabang Utama Palembang' ? 'selected' : ''}>Kantor Cabang Utama Palembang</option>
+                <option value="Kantor Pusat Menara BRISMA Jakarta" ${branchVal === 'Kantor Pusat Menara BRISMA Jakarta' ? 'selected' : ''}>Kantor Pusat Menara BRISMA Jakarta</option>
+                <option value="Kantor Cabang Sudirman Bandung" ${branchVal === 'Kantor Cabang Sudirman Bandung' ? 'selected' : ''}>Kantor Cabang Sudirman Bandung</option>
+              </select>
+            </div>
+            <div class="field" id="reg-giro-wrap" ${prodVal === 'BRISGO' ? '' : 'hidden'}>
+              <label for="reg-giro">Jenis Giro BRISGO</label>
+              <select id="reg-giro" name="giroType">
+                <option value="perorangan" ${giroVal === 'perorangan' ? 'selected' : ''}>Perorangan (setoran awal min. Rp 500 rb)</option>
+                <option value="usaha" ${giroVal === 'usaha' ? 'selected' : ''}>Badan usaha (setoran awal min. Rp 1 jt)</option>
+              </select>
+            </div>
+          </div>
+
+          <span class="field-help">Setoran awal pembukaan rekening dilakukan langsung di Teller cabang (tanpa pembayaran online). Setelah diverifikasi Teller, rekening Anda otomatis terbuka.</span>
+        </fieldset>
+
+        <button type="submit" class="app-btn app-btn--primary">Buat Slip Pengajuan ke Teller</button>
+      </form>
+    </section>
+  `;
+
   root.innerHTML = `
     <main id="app-content" tabindex="-1" class="gate-shell">
       <div class="gate-frame">
@@ -110,11 +329,11 @@ function renderGate() {
               <span class="wordmark">BRISMA BANK</span>
             </div>
             <h1>Portal Aplikasi Nasabah</h1>
-            <p>Simulasi perbankan desktop BRISMA Bank dengan bunga harian daily compounding, deposito, giro, dan kredit digital tanpa perlu upload dokumen.</p>
+            <p>Pembukaan rekening awal tersedia untuk Tabungan BRISKO dan Giro BRISGO dengan setoran awal langsung via Teller cabang.</p>
             <ul class="gate-points">
-              <li>${renderIcon('check', 16)} Tabungan BRISKO cair bunga setiap hari</li>
-              <li>${renderIcon('check', 16)} Deposito BRISTO, Giro BRISGO, dan Kredit BRISKET</li>
-              <li>${renderIcon('check', 16)} Setor dana, transfer, dan bayar tagihan tersimpan otomatis</li>
+              <li>${renderIcon('check', 16)} Setoran awal dilakukan tatap muka di Teller cabang</li>
+              <li>${renderIcon('check', 16)} Rekening otomatis aktif begitu Teller menerima setoran</li>
+              <li>${renderIcon('check', 16)} Deposito BRISTO &amp; Kredit BRISKET tersedia setelah rekening aktif</li>
             </ul>
           </div>
 
@@ -128,193 +347,36 @@ function renderGate() {
           </div>
         </section>
 
-        <section class="gate-form-pane">
-          <h2>Formulir Pembukaan Rekening Bank</h2>
-          <p>Lengkapi data identitas nasabah di bawah dan pilih produk pembuka untuk langsung memulai simulasi rekening.</p>
-
-          <form id="register-form" class="app-form" novalidate style="margin-top: var(--space-lg);">
-            <div id="gate-feedback" class="form-feedback" aria-live="polite"></div>
-
-            <fieldset class="gate-section">
-              <legend>1. Data Identitas Diri</legend>
-              <div class="form-row-2">
-                <div class="field">
-                  <label for="reg-name">Nama lengkap</label>
-                  <input id="reg-name" name="fullName" type="text" autocomplete="name" required value="Rina Kusuma">
-                </div>
-                <div class="field">
-                  <label for="reg-alias">Nama alias / panggilan</label>
-                  <input id="reg-alias" name="aliasName" type="text" autocomplete="nickname" required value="Rina">
-                </div>
-              </div>
-
-              <div class="form-row-2">
-                <div class="field">
-                  <label for="reg-nik">NIK / No. Identitas (16 digit)</label>
-                  <input id="reg-nik" name="nik" type="text" inputmode="numeric" maxlength="16" required value="3174095208950004">
-                </div>
-                <div class="field">
-                  <label for="reg-gender">Jenis kelamin</label>
-                  <select id="reg-gender" name="gender" required>
-                    <option value="Perempuan" selected>Perempuan</option>
-                    <option value="Laki-laki">Laki-laki</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-row-2">
-                <div class="field">
-                  <label for="reg-bplace">Tempat lahir</label>
-                  <input id="reg-bplace" name="birthPlace" type="text" required value="Palembang">
-                </div>
-                <div class="field">
-                  <label for="reg-bdate">Tanggal lahir</label>
-                  <input id="reg-bdate" name="birthDate" type="date" autocomplete="bday" required value="1995-08-12">
-                </div>
-              </div>
-            </fieldset>
-
-            <fieldset class="gate-section">
-              <legend>2. Data Pribadi &amp; Keluarga</legend>
-              <div class="form-row-2">
-                <div class="field">
-                  <label for="reg-marital">Status perkawinan</label>
-                  <select id="reg-marital" name="maritalStatus" required>
-                    <option value="Belum Kawin" selected>Belum Kawin</option>
-                    <option value="Kawin">Kawin</option>
-                    <option value="Cerai Hidup">Cerai Hidup</option>
-                    <option value="Cerai Mati">Cerai Mati</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="reg-religion">Agama</label>
-                  <select id="reg-religion" name="religion" required>
-                    <option value="Islam" selected>Islam</option>
-                    <option value="Kristen Protestan">Kristen Protestan</option>
-                    <option value="Katolik">Katolik</option>
-                    <option value="Hindu">Hindu</option>
-                    <option value="Buddha">Buddha</option>
-                    <option value="Konghucu">Konghucu</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-row-2">
-                <div class="field">
-                  <label for="reg-citizenship">Kewarganegaraan</label>
-                  <select id="reg-citizenship" name="citizenship" required>
-                    <option value="WNI" selected>WNI (Warga Negara Indonesia)</option>
-                    <option value="WNA">WNA (Warga Negara Asing)</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="reg-edu">Pendidikan terakhir</label>
-                  <select id="reg-edu" name="education" required>
-                    <option value="SD">SD</option>
-                    <option value="SMP">SMP</option>
-                    <option value="SMA/SMK">SMA / SMK</option>
-                    <option value="D3">D3</option>
-                    <option value="S1" selected>S1</option>
-                    <option value="S2">S2</option>
-                    <option value="S3">S3</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="field">
-                <label for="reg-mother">Nama ibu kandung</label>
-                <input id="reg-mother" name="motherName" type="text" required value="Siti Hartati">
-              </div>
-            </fieldset>
-
-            <fieldset class="gate-section">
-              <legend>3. Alamat, Kontak &amp; Pekerjaan</legend>
-              <div class="field">
-                <label for="reg-address">Alamat tempat tinggal</label>
-                <textarea id="reg-address" name="address" rows="2" autocomplete="street-address" required>Jl. Jenderal Sudirman No. 45, Ilir Timur I, Palembang</textarea>
-              </div>
-
-              <div class="form-row-2">
-                <div class="field">
-                  <label for="reg-phone">No. HP aktif</label>
-                  <input id="reg-phone" name="phone" type="tel" autocomplete="tel" required value="0812-3456-7890">
-                </div>
-                <div class="field">
-                  <label for="reg-email">Email</label>
-                  <input id="reg-email" name="email" type="email" autocomplete="email" required value="rina.kusuma@example.com">
-                </div>
-              </div>
-
-              <div class="form-row-2">
-                <div class="field">
-                  <label for="reg-occupation">Pekerjaan</label>
-                  <input id="reg-occupation" name="occupation" type="text" required value="Karyawan Swasta">
-                </div>
-                <div class="field">
-                  <label for="reg-npwp">NPWP <span class="field-opt">(Opsional)</span></label>
-                  <input id="reg-npwp" name="npwp" type="text" placeholder="Opsional, mis. 09.254.294.3-407.000">
-                </div>
-              </div>
-            </fieldset>
-
-            <fieldset class="gate-section">
-              <legend>4. Produk Pembuka &amp; Setoran Awal</legend>
-              <div class="form-row-2">
-                <div class="field">
-                  <label for="reg-prod">Produk pembuka</label>
-                  <select id="reg-prod" name="initialProduct">
-                    <option value="BRISKO">Tabungan BRISKO (min. Rp 100 rb)</option>
-                    <option value="BRISTO">Deposito BRISTO (min. Rp 1 jt)</option>
-                    <option value="BRISGO">Giro BRISGO (min. Rp 500 rb)</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="reg-amt">Setoran awal (Rp)</label>
-                  <input id="reg-amt" name="initialDeposit" type="number" min="100000" step="100000" value="5000000" required>
-                </div>
-              </div>
-
-              <div class="form-row-2" id="reg-extra" hidden>
-                <div class="field" id="reg-tenor-wrap" hidden>
-                  <label for="reg-tenor">Tenor BRISTO</label>
-                  <select id="reg-tenor" name="bristoTenor">
-                    <option value="3">3 bulan (5,5% p.a)</option>
-                    <option value="6">6 bulan (6,0% p.a)</option>
-                    <option value="9">9 bulan (6,5% p.a)</option>
-                    <option value="12" selected>12 bulan (7,0% p.a)</option>
-                  </select>
-                </div>
-                <div class="field" id="reg-giro-wrap" hidden>
-                  <label for="reg-giro">Jenis Giro BRISGO</label>
-                  <select id="reg-giro" name="giroType">
-                    <option value="perorangan">Perorangan (min. Rp 500 rb)</option>
-                    <option value="usaha">Badan usaha (min. Rp 1 jt)</option>
-                  </select>
-                </div>
-              </div>
-            </fieldset>
-
-            <button type="submit" class="app-btn app-btn--primary">Buka Rekening &amp; Masuk</button>
-          </form>
-        </section>
+        ${rightPaneHtml}
       </div>
     </main>
   `;
 
   document.getElementById('btn-demo-login').addEventListener('click', () => {
+    ui.gateDraft = null;
     store.loginDemo();
     render();
   });
 
+  if (pending) {
+    document.getElementById('btn-teller-confirm').addEventListener('click', () => {
+      ui.gateDraft = null;
+      store.confirmTellerDeposit();
+      ui.feedback = { type: 'success', message: 'Setoran awal berhasil diterima Teller cabang. Rekening Anda telah aktif!' };
+      render();
+    });
+    document.getElementById('btn-teller-cancel').addEventListener('click', () => {
+      ui.gateDraft = pending;
+      store.cancelPendingOpening();
+      render();
+    });
+    return;
+  }
+
   const regProd = document.getElementById('reg-prod');
-  const regExtra = document.getElementById('reg-extra');
-  const regTenorWrap = document.getElementById('reg-tenor-wrap');
   const regGiroWrap = document.getElementById('reg-giro-wrap');
   regProd.addEventListener('change', () => {
-    const v = regProd.value;
-    regExtra.hidden = v === 'BRISKO';
-    regTenorWrap.hidden = v !== 'BRISTO';
-    regGiroWrap.hidden = v !== 'BRISGO';
+    if (regGiroWrap) regGiroWrap.hidden = regProd.value !== 'BRISGO';
   });
 
   const regForm = document.getElementById('register-form');
@@ -324,7 +386,7 @@ function renderGate() {
     e.preventDefault();
     const fd = new FormData(regForm);
     try {
-      store.registerCustomer({
+      store.submitOpeningApplication({
         fullName: fd.get('fullName'),
         aliasName: fd.get('aliasName'),
         nik: fd.get('nik'),
@@ -344,7 +406,7 @@ function renderGate() {
         initialProduct: fd.get('initialProduct'),
         initialDeposit: fd.get('initialDeposit'),
         giroType: fd.get('giroType'),
-        bristoTenor: fd.get('bristoTenor')
+        branch: fd.get('branch')
       });
       render();
     } catch (err) {

@@ -212,6 +212,7 @@ function emptyUnauthState() {
     hideBalances: false,
     nextSeq: 1,
     customer: null,
+    pendingOpening: null,
     accounts: [],
     transactions: []
   };
@@ -333,7 +334,7 @@ function createStore(storage = defaultStorage()) {
     return clean;
   }
 
-  function registerCustomer({
+  function validateOpeningPayload({
     fullName,
     aliasName,
     nik,
@@ -353,7 +354,7 @@ function createStore(storage = defaultStorage()) {
     initialProduct = 'BRISKO',
     initialDeposit = 1_000_000,
     giroType = 'perorangan',
-    bristoTenor = 12
+    branch = 'Kantor Cabang Utama Palembang'
   }) {
     const cleanName = requireText(fullName, 'Nama lengkap', 'fullName', 3);
     const cleanAlias = requireText(aliasName, 'Nama alias / panggilan', 'aliasName', 2);
@@ -392,26 +393,22 @@ function createStore(storage = defaultStorage()) {
       }
     }
 
-    const amount = parseAmount(initialDeposit, 'Setoran awal');
+    if (!['BRISKO', 'BRISGO'].includes(initialProduct)) {
+      throw fieldError('Produk pembuka rekening hanya tersedia Tabungan BRISKO atau Giro BRISGO.', 'initialProduct');
+    }
 
-    const minMap = {
-      BRISKO: 100_000,
-      BRISTO: 1_000_000,
-      BRISGO: giroType === 'usaha' ? 1_000_000 : 500_000
-    };
-    const minReq = minMap[initialProduct] || 100_000;
+    const cleanGiroType = giroType === 'usaha' ? 'usaha' : 'perorangan';
+    const amount = parseAmount(initialDeposit, 'Setoran awal');
+    const minReq = initialProduct === 'BRISGO'
+      ? (cleanGiroType === 'usaha' ? 1_000_000 : 500_000)
+      : 100_000;
     if (amount < minReq) {
       throw fieldError(`Setoran awal minimal untuk ${initialProduct} adalah Rp ${minReq.toLocaleString('id-ID')}.`, 'initialDeposit');
     }
 
-    state = {
-      version: 1,
-      authenticated: true,
-      isDemo: false,
-      simDate: '2026-11-28',
-      dayCount: 0,
-      hideBalances: false,
-      nextSeq: 2,
+    const cleanBranch = String(branch || 'Kantor Cabang Utama Palembang').trim();
+
+    return {
       customer: {
         fullName: cleanName,
         aliasName: cleanAlias,
@@ -428,7 +425,27 @@ function createStore(storage = defaultStorage()) {
         phone: cleanPhone,
         email: cleanEmail,
         occupation: cleanOccupation,
-        npwp: cleanNpwp,
+        npwp: cleanNpwp
+      },
+      initialProduct,
+      initialDeposit: amount,
+      giroType: cleanGiroType,
+      branch: cleanBranch
+    };
+  }
+
+  function activateOpening(validated, refCode = '') {
+    state = {
+      version: 1,
+      authenticated: true,
+      isDemo: false,
+      simDate: '2026-11-28',
+      dayCount: 0,
+      hideBalances: false,
+      nextSeq: 2,
+      pendingOpening: null,
+      customer: {
+        ...validated.customer,
         cif: `CIF-${Math.floor(100000 + Math.random() * 899999)}`,
         cardNumber: '4829 7700 4410 2026',
         cardExpiry: '11/30'
@@ -437,21 +454,19 @@ function createStore(storage = defaultStorage()) {
       transactions: []
     };
 
+    const isGiro = validated.initialProduct === 'BRISGO';
     const acc = {
       id: nextId('acc'),
-      product: initialProduct,
-      label: initialProduct === 'BRISTO'
-        ? `Deposito BRISTO ${bristoTenor} Bulan`
-        : initialProduct === 'BRISGO'
-          ? `Giro ${giroType === 'usaha' ? 'Usaha' : 'Perorangan'} BRISGO`
-          : 'Tabungan Harian BRISKO',
-      accountNumber: makeAccountNumber(initialProduct === 'BRISKO' ? '110' : initialProduct === 'BRISTO' ? '220' : '330', state.nextSeq),
-      balance: amount,
+      product: validated.initialProduct,
+      label: isGiro
+        ? `Giro ${validated.giroType === 'usaha' ? 'Usaha' : 'Perorangan'} BRISGO`
+        : 'Tabungan Harian BRISKO',
+      accountNumber: makeAccountNumber(isGiro ? '330' : '110', state.nextSeq),
+      balance: validated.initialDeposit,
       status: 'Aktif',
       createdAt: state.simDate,
-      ...(initialProduct === 'BRISKO' ? { dailyInterestTotal: 0 } : {}),
-      ...(initialProduct === 'BRISTO' ? { tenorMonths: Number(bristoTenor) || 12, rateAnnual: BRISTO_RATES[Number(bristoTenor) || 12] || 0.07, openedAt: state.simDate, maturityDate: addDaysISO(state.simDate, (Number(bristoTenor) || 12) * 30) } : {}),
-      ...(initialProduct === 'BRISGO' ? { giroType, rateAnnual: giroType === 'usaha' ? 0.0125 : 0.0075 } : {})
+      ...(!isGiro ? { dailyInterestTotal: 0 } : {}),
+      ...(isGiro ? { giroType: validated.giroType, rateAnnual: validated.giroType === 'usaha' ? 0.0125 : 0.0075 } : {})
     };
     state.accounts.push(acc);
     pushTx({
@@ -460,12 +475,47 @@ function createStore(storage = defaultStorage()) {
       accountId: acc.id,
       product: acc.product,
       title: `Pembukaan & Setoran Awal ${acc.product}`,
-      method: 'Pendaftaran Nasabah Baru',
-      amount,
-      balanceAfter: amount
+      method: `Setoran Tunai Teller ${validated.branch}${refCode ? ` (${refCode})` : ''}`,
+      amount: validated.initialDeposit,
+      balanceAfter: validated.initialDeposit
     });
     save();
     return getState();
+  }
+
+  function submitOpeningApplication(payload) {
+    const validated = validateOpeningPayload(payload);
+    const refCode = `TLR-${Math.floor(100000 + Math.random() * 899999)}`;
+    state = {
+      ...emptyUnauthState(),
+      pendingOpening: {
+        refCode,
+        status: 'Menunggu Setoran Awal di Teller Cabang',
+        submittedAt: '2026-11-28',
+        ...validated
+      }
+    };
+    save();
+    return getState();
+  }
+
+  function confirmTellerDeposit() {
+    if (!state.pendingOpening) {
+      throw new Error('Belum ada pengajuan pembukaan rekening yang menunggu setoran Teller.');
+    }
+    const { refCode, customer, initialProduct, initialDeposit, giroType, branch } = state.pendingOpening;
+    return activateOpening({ customer, initialProduct, initialDeposit, giroType, branch }, refCode);
+  }
+
+  function cancelPendingOpening() {
+    state.pendingOpening = null;
+    save();
+    return getState();
+  }
+
+  function registerCustomer(payload) {
+    const validated = validateOpeningPayload(payload);
+    return activateOpening(validated);
   }
 
   function deposit({ accountId, amount, method = 'QRIS', channelDetail = 'QRIS Instan' }) {
@@ -874,6 +924,9 @@ function createStore(storage = defaultStorage()) {
     resetDemo,
     logout,
     toggleHideBalances,
+    submitOpeningApplication,
+    confirmTellerDeposit,
+    cancelPendingOpening,
     registerCustomer,
     deposit,
     transfer,

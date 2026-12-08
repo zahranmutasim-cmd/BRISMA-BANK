@@ -272,6 +272,38 @@ body {
   font-size: var(--text-xs);
 }
 
+.teller-slip {
+  margin-top: var(--space-lg);
+  padding: var(--space-lg);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-button);
+  background: var(--color-paper-2);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.teller-slip__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.teller-slip__code {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.teller-actions {
+  margin-top: var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
 /* Desktop App Shell */
 .app-shell {
   display: grid;

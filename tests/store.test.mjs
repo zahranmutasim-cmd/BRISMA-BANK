@@ -318,10 +318,15 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
   ctx.globalThis = ctx;
   vm.runInContext(appSrc, ctx);
   assert.match(rootEl.innerHTML, /Formulir Pembukaan Rekening Bank/);
+  const prodSelectMatch = rootEl.innerHTML.match(/<select id="reg-prod"[\s\S]*?<\/select>/);
+  assert.ok(prodSelectMatch, 'reg-prod select rendered');
+  assert.match(prodSelectMatch[0], /value="BRISKO"/);
+  assert.match(prodSelectMatch[0], /value="BRISGO"/);
+  assert.doesNotMatch(prodSelectMatch[0], /value="BRISTO"/);
   for (const field of [
     'fullName', 'aliasName', 'nik', 'gender', 'birthPlace', 'birthDate',
     'maritalStatus', 'religion', 'citizenship', 'education', 'motherName',
-    'address', 'phone', 'email', 'occupation', 'npwp'
+    'address', 'phone', 'email', 'occupation', 'npwp', 'branch'
   ]) {
     assert.ok(rootEl.innerHTML.includes(`name="${field}"`), `Missing gate input ${field}`);
   }
@@ -366,4 +371,47 @@ test('registerCustomer validates KYC fields (16-digit NIK, mandatory fields, opt
   assert.equal(st.customer.nik, '3174095208950004');
   assert.equal(st.customer.motherName, 'Siti Hartati');
   assert.equal(st.customer.npwp, '');
+});
+
+test('opening restricts initialProduct to BRISKO/BRISGO and activates automatically after Teller confirmation', () => {
+  const payload = {
+    fullName: 'Rina Kusuma',
+    aliasName: 'Rina',
+    nik: '3174095208950004',
+    gender: 'Perempuan',
+    birthPlace: 'Palembang',
+    birthDate: '1995-08-12',
+    maritalStatus: 'Belum Kawin',
+    religion: 'Islam',
+    citizenship: 'WNI',
+    education: 'S1',
+    motherName: 'Siti Hartati',
+    address: 'Jl. Jenderal Sudirman No. 45, Palembang',
+    phone: '081234567890',
+    email: 'rina@example.com',
+    occupation: 'Karyawan Swasta',
+    npwp: '',
+    initialProduct: 'BRISGO',
+    giroType: 'perorangan',
+    initialDeposit: 750000,
+    branch: 'Kantor Cabang Utama Palembang'
+  };
+
+  const store = createStore(createMemoryStorage());
+  assert.throws(() => store.submitOpeningApplication({ ...payload, initialProduct: 'BRISTO', initialDeposit: 5000000 }), /BRISKO atau Giro BRISGO/i);
+
+  const pendingState = store.submitOpeningApplication(payload);
+  assert.equal(pendingState.authenticated, false);
+  assert.ok(pendingState.pendingOpening);
+  assert.match(pendingState.pendingOpening.refCode, /^TLR-\d{6}$/);
+  assert.equal(pendingState.pendingOpening.status, 'Menunggu Setoran Awal di Teller Cabang');
+  assert.equal(pendingState.accounts.length, 0);
+
+  const activeState = store.confirmTellerDeposit();
+  assert.equal(activeState.authenticated, true);
+  assert.equal(activeState.pendingOpening, null);
+  assert.equal(activeState.accounts.length, 1);
+  assert.equal(activeState.accounts[0].product, 'BRISGO');
+  assert.equal(activeState.accounts[0].balance, 750000);
+  assert.match(activeState.transactions[0].method, /Setoran Tunai Teller Kantor Cabang Utama Palembang/);
 });
