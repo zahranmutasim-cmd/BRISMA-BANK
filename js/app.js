@@ -127,7 +127,6 @@ function renderGate() {
   const dc = d.customer || {};
   const prodVal = d.initialProduct === 'BRISGO' ? 'BRISGO' : 'BRISKO';
   const giroVal = d.giroType === 'usaha' ? 'usaha' : 'perorangan';
-  const branchVal = d.branch || 'Kantor Cabang Utama Palembang';
 
   const productLabel = pending
     ? (pending.initialProduct === 'BRISGO'
@@ -153,7 +152,6 @@ function renderGate() {
           <div class="summary-row"><dt>Nama calon nasabah</dt><dd>${escapeHTML(pending.customer.fullName)}</dd></div>
           <div class="summary-row"><dt>NIK / No. Identitas</dt><dd>${escapeHTML(pending.customer.nik)}</dd></div>
           <div class="summary-row"><dt>Produk pembuka</dt><dd>${escapeHTML(productLabel)}</dd></div>
-          <div class="summary-row"><dt>Cabang penyetoran</dt><dd>${escapeHTML(pending.branch)}</dd></div>
           <div class="summary-row"><dt>Nominal setoran awal tunai</dt><dd>${escapeHTML(formatIDR(pending.initialDeposit))}</dd></div>
         </dl>
 
@@ -313,25 +311,13 @@ function renderGate() {
             </div>
           </div>
 
-          <div class="form-row-2">
-            <div class="field">
-              <label for="reg-branch">Cabang Teller penyetoran</label>
-              <select id="reg-branch" name="branch">
-                <option value="Kantor Cabang Utama Palembang" ${branchVal === 'Kantor Cabang Utama Palembang' ? 'selected' : ''}>Kantor Cabang Utama Palembang</option>
-                <option value="Kantor Pusat Menara BRISMA Jakarta" ${branchVal === 'Kantor Pusat Menara BRISMA Jakarta' ? 'selected' : ''}>Kantor Pusat Menara BRISMA Jakarta</option>
-                <option value="Kantor Cabang Sudirman Bandung" ${branchVal === 'Kantor Cabang Sudirman Bandung' ? 'selected' : ''}>Kantor Cabang Sudirman Bandung</option>
-              </select>
-            </div>
-            <div class="field" id="reg-giro-wrap" ${prodVal === 'BRISGO' ? '' : 'hidden'}>
-              <label for="reg-giro">Jenis Giro BRISGO</label>
-              <select id="reg-giro" name="giroType">
-                <option value="perorangan" ${giroVal === 'perorangan' ? 'selected' : ''}>Perorangan (setoran awal min. Rp 500 rb)</option>
-                <option value="usaha" ${giroVal === 'usaha' ? 'selected' : ''}>Badan usaha (setoran awal min. Rp 1 jt)</option>
-              </select>
-            </div>
+          <div class="field" id="reg-giro-wrap" ${prodVal === 'BRISGO' ? '' : 'hidden'}>
+            <label for="reg-giro">Jenis Giro BRISGO</label>
+            <select id="reg-giro" name="giroType">
+              <option value="perorangan" ${giroVal === 'perorangan' ? 'selected' : ''}>Perorangan (setoran awal min. Rp 500 rb)</option>
+              <option value="usaha" ${giroVal === 'usaha' ? 'selected' : ''}>Badan usaha (setoran awal min. Rp 1 jt)</option>
+            </select>
           </div>
-
-          <span class="field-help">Setoran awal pembukaan rekening dilakukan langsung di Teller cabang (tanpa pembayaran online). Setelah diverifikasi Teller, rekening Anda otomatis terbuka.</span>
         </fieldset>
 
         <button type="submit" class="app-btn app-btn--primary">Buat Slip Pengajuan ke Teller</button>
@@ -358,9 +344,6 @@ function renderGate() {
           </div>
 
           <div class="gate-demo-box">
-            <button type="button" id="btn-demo-login" class="app-btn app-btn--primary">
-              ${renderIcon('card', 16)} Masuk Instan dengan Akun Demo
-            </button>
             <a class="gate-back" href="./index.html">
               ${renderIcon('chevronLeft', 16)} Kembali ke Website Publik
             </a>
@@ -371,12 +354,6 @@ function renderGate() {
       </div>
     </main>
   `;
-
-  document.getElementById('btn-demo-login').addEventListener('click', () => {
-    ui.gateDraft = null;
-    store.loginDemo();
-    render();
-  });
 
   if (pending) {
     document.getElementById('btn-teller-confirm').addEventListener('click', () => {
@@ -427,8 +404,7 @@ function renderGate() {
         npwp: fd.get('npwp'),
         initialProduct: fd.get('initialProduct'),
         initialDeposit: fd.get('initialDeposit'),
-        giroType: fd.get('giroType'),
-        branch: fd.get('branch')
+        giroType: fd.get('giroType')
       });
       render();
     } catch (err) {

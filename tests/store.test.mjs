@@ -274,7 +274,7 @@ test('renderPortfolioBar uses full bar height without gold data fill', () => {
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-test('app.js boots cleanly via classic script globals and renders gate and demo dashboard without ES modules', () => {
+test('app.js boots cleanly via classic script globals and completes opening + payment toast without demo login button', () => {
   const appSrc = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   const rootEl = { innerHTML: '' };
   const dummyEl = {
@@ -293,7 +293,15 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
     focus() {}
   };
   const handlers = {};
-  const btnDemo = { ...dummyEl, addEventListener: (ev, fn) => { handlers.demo = fn; } };
+  const regForm = {
+    ...dummyEl,
+    id: 'register-form',
+    addEventListener: (ev, fn) => { if (ev === 'submit') handlers.regSubmit = fn; }
+  };
+  const btnTellerConfirm = {
+    ...dummyEl,
+    addEventListener: (ev, fn) => { if (ev === 'click') handlers.tellerConfirm = fn; }
+  };
   const btnNavRek = { ...dummyEl, dataset: { nav: 'rekening' }, addEventListener: (ev, fn) => { handlers.navRek = fn; } };
   const btnNavBill = { ...dummyEl, dataset: { nav: 'tagihan' }, addEventListener: (ev, fn) => { handlers.navBill = fn; } };
   const billForm = {
@@ -304,9 +312,10 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
   const fakeDoc = {
     getElementById: (id) => (
       id === 'app-root' ? rootEl
-        : id === 'btn-demo-login' ? btnDemo
-          : id === 'bill-form' ? billForm
-            : dummyEl
+        : id === 'register-form' ? regForm
+          : id === 'btn-teller-confirm' ? btnTellerConfirm
+            : id === 'bill-form' ? billForm
+              : dummyEl
     ),
     querySelectorAll: (sel) => (sel === '[data-nav]' ? [btnNavRek, btnNavBill] : []),
     querySelector: () => dummyEl
@@ -323,13 +332,37 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
     URL,
     URLSearchParams,
     FormData: class {
-      constructor() {
-        this.map = {
-          fromAccountId: 'acc-brisko-1',
-          category: 'PLN',
-          customerRef: '538190024112',
-          amount: '350000'
-        };
+      constructor(form) {
+        if (form && form.id === 'register-form') {
+          this.map = {
+            fullName: 'Rina Kusuma',
+            aliasName: 'Rina',
+            nik: '3174095208950004',
+            gender: 'Perempuan',
+            birthPlace: 'Palembang',
+            birthDate: '1995-08-12',
+            maritalStatus: 'Belum Kawin',
+            religion: 'Islam',
+            citizenship: 'WNI',
+            education: 'S1',
+            motherName: 'Siti Hartati',
+            address: 'Jl. Jenderal Sudirman No. 45, Palembang',
+            phone: '0812-3456-7890',
+            email: 'rina.kusuma@example.com',
+            occupation: 'Karyawan Swasta',
+            npwp: '',
+            initialProduct: 'BRISKO',
+            initialDeposit: '5000000'
+          };
+        } else {
+          const fromMatch = rootEl.innerHTML.match(/<select id="bill-from"[\s\S]*?<option value="([^"]+)"/);
+          this.map = {
+            fromAccountId: fromMatch ? fromMatch[1] : '',
+            category: 'PLN',
+            customerRef: '538190024112',
+            amount: '350000'
+          };
+        }
       }
       get(k) { return this.map[k] ?? null; }
     },
@@ -339,6 +372,9 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
   ctx.globalThis = ctx;
   vm.runInContext(appSrc, ctx);
   assert.match(rootEl.innerHTML, /Formulir Pembukaan Rekening Bank/);
+  assert.doesNotMatch(rootEl.innerHTML, /btn-demo-login/);
+  assert.doesNotMatch(rootEl.innerHTML, /reg-branch/);
+  assert.doesNotMatch(rootEl.innerHTML, /Cabang Teller penyetoran/);
   const prodSelectMatch = rootEl.innerHTML.match(/<select id="reg-prod"[\s\S]*?<\/select>/);
   assert.ok(prodSelectMatch, 'reg-prod select rendered');
   assert.match(prodSelectMatch[0], /value="BRISKO"/);
@@ -347,18 +383,24 @@ test('app.js boots cleanly via classic script globals and renders gate and demo 
   for (const field of [
     'fullName', 'aliasName', 'nik', 'gender', 'birthPlace', 'birthDate',
     'maritalStatus', 'religion', 'citizenship', 'education', 'motherName',
-    'address', 'phone', 'email', 'occupation', 'npwp', 'branch'
+    'address', 'phone', 'email', 'occupation', 'npwp'
   ]) {
     assert.ok(rootEl.innerHTML.includes(`name="${field}"`), `Missing gate input ${field}`);
   }
-  assert.ok(handlers.demo, 'demo login button handler attached');
-  handlers.demo();
+  assert.ok(handlers.regSubmit, 'register form submit handler attached');
+  handlers.regSubmit({ preventDefault() {} });
+  assert.match(rootEl.innerHTML, /Slip Setoran Awal Teller Cabang/);
+  assert.ok(handlers.tellerConfirm, 'teller confirm handler attached');
+  handlers.tellerConfirm();
   assert.match(rootEl.innerHTML, /Total Saldo Simpanan/);
+  assert.match(rootEl.innerHTML, /id="app-toast"/);
+  assert.match(rootEl.innerHTML, /Rekening Berhasil Dibuka/);
+
   assert.ok(handlers.navRek, 'rekening nav button handler attached');
   handlers.navRek();
   assert.match(rootEl.innerHTML, /Data Profil Nasabah/);
-  assert.match(rootEl.innerHTML, /Sri Wahyuni/);
-  assert.match(rootEl.innerHTML, /Manajer Operasional/);
+  assert.match(rootEl.innerHTML, /Siti Hartati/);
+  assert.match(rootEl.innerHTML, /Karyawan Swasta/);
 
   assert.ok(handlers.navBill, 'tagihan nav button handler attached');
   handlers.navBill();
@@ -423,8 +465,7 @@ test('opening restricts initialProduct to BRISKO/BRISGO and activates automatica
     npwp: '',
     initialProduct: 'BRISGO',
     giroType: 'perorangan',
-    initialDeposit: 750000,
-    branch: 'Kantor Cabang Utama Palembang'
+    initialDeposit: 750000
   };
 
   const store = createStore(createMemoryStorage());
@@ -443,5 +484,5 @@ test('opening restricts initialProduct to BRISKO/BRISGO and activates automatica
   assert.equal(activeState.accounts.length, 1);
   assert.equal(activeState.accounts[0].product, 'BRISGO');
   assert.equal(activeState.accounts[0].balance, 750000);
-  assert.match(activeState.transactions[0].method, /Setoran Tunai Teller Kantor Cabang Utama Palembang/);
+  assert.match(activeState.transactions[0].method, /Setoran Awal Tunai via Teller Cabang/);
 });

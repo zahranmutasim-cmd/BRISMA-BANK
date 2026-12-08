@@ -353,8 +353,7 @@ function createStore(storage = defaultStorage()) {
     npwp = '',
     initialProduct = 'BRISKO',
     initialDeposit = 1_000_000,
-    giroType = 'perorangan',
-    branch = 'Kantor Cabang Utama Palembang'
+    giroType = 'perorangan'
   }) {
     const cleanName = requireText(fullName, 'Nama lengkap', 'fullName', 3);
     const cleanAlias = requireText(aliasName, 'Nama alias / panggilan', 'aliasName', 2);
@@ -406,8 +405,6 @@ function createStore(storage = defaultStorage()) {
       throw fieldError(`Setoran awal minimal untuk ${initialProduct} adalah Rp ${minReq.toLocaleString('id-ID')}.`, 'initialDeposit');
     }
 
-    const cleanBranch = String(branch || 'Kantor Cabang Utama Palembang').trim();
-
     return {
       customer: {
         fullName: cleanName,
@@ -429,8 +426,7 @@ function createStore(storage = defaultStorage()) {
       },
       initialProduct,
       initialDeposit: amount,
-      giroType: cleanGiroType,
-      branch: cleanBranch
+      giroType: cleanGiroType
     };
   }
 
@@ -475,7 +471,7 @@ function createStore(storage = defaultStorage()) {
       accountId: acc.id,
       product: acc.product,
       title: `Pembukaan & Setoran Awal ${acc.product}`,
-      method: `Setoran Tunai Teller ${validated.branch}${refCode ? ` (${refCode})` : ''}`,
+      method: refCode ? `Setoran Awal Tunai via Teller Cabang (${refCode})` : 'Setoran Awal Tunai via Teller Cabang',
       amount: validated.initialDeposit,
       balanceAfter: validated.initialDeposit
     });
@@ -503,8 +499,8 @@ function createStore(storage = defaultStorage()) {
     if (!state.pendingOpening) {
       throw new Error('Belum ada pengajuan pembukaan rekening yang menunggu setoran Teller.');
     }
-    const { refCode, customer, initialProduct, initialDeposit, giroType, branch } = state.pendingOpening;
-    return activateOpening({ customer, initialProduct, initialDeposit, giroType, branch }, refCode);
+    const { refCode, customer, initialProduct, initialDeposit, giroType } = state.pendingOpening;
+    return activateOpening({ customer, initialProduct, initialDeposit, giroType }, refCode);
   }
 
   function cancelPendingOpening() {
