@@ -313,7 +313,7 @@ function renderGate() {
         </fieldset>
 
         <fieldset class="gate-section">
-          <legend>4. Produk Pembuka &amp; Setoran Awal (via Teller Cabang)</legend>
+          <legend>4. Produk Pembuka &amp; Setoran Awal</legend>
           <div class="form-row-2">
             <div class="field">
               <label for="reg-prod">Produk pembuka</label>
@@ -645,7 +645,7 @@ function renderRekening(st) {
         </div>
         <div class="account-item__bal">
           <strong>${escapeHTML(formatIDR(acc.balance, st.hideBalances))}</strong>
-          <span class="status-badge ${acc.status === 'Aktif' || acc.status === 'Lunas' ? 'status-badge--ok' : 'status-badge--warn'}">${escapeHTML(acc.status)}</span>
+          ${acc.status !== 'Aktif' ? `<span class="status-badge ${acc.status === 'Lunas' ? 'status-badge--ok' : 'status-badge--warn'}">${escapeHTML(acc.status)}</span>` : ''}
         </div>
         ${actions ? `<div class="account-item__actions">${actions}</div>` : ''}
       </div>

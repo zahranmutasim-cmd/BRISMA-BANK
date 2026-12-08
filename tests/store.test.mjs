@@ -388,6 +388,8 @@ test('app.js boots cleanly via classic script globals and completes opening + pa
   ctx.globalThis = ctx;
   vm.runInContext(appSrc, ctx);
   assert.match(rootEl.innerHTML, /Formulir Pembukaan Rekening Bank/);
+  assert.match(rootEl.innerHTML, /<legend>4\. Produk Pembuka &amp; Setoran Awal<\/legend>/);
+  assert.doesNotMatch(rootEl.innerHTML, /\(via Teller Cabang\)/i);
   assert.doesNotMatch(rootEl.innerHTML, /btn-demo-login/);
   assert.doesNotMatch(rootEl.innerHTML, /reg-branch/);
   assert.doesNotMatch(rootEl.innerHTML, /Cabang Teller penyetoran/);
@@ -1230,6 +1232,7 @@ test('UI renders Riwayat Transaksi, Biaya filter, Tutup Rekening, ARO, and BRISK
 
   assert.match(rootEl.innerHTML, /<span>Riwayat Transaksi<\/span>/);
   assert.doesNotMatch(rootEl.innerHTML, /Riwayat Mutasi/);
+  assert.doesNotMatch(rootEl.innerHTML, />Aktif<\/span>/);
   assert.match(rootEl.innerHTML, /Tutup Rekening \(Biaya Rp 25 rb\)/);
   assert.match(rootEl.innerHTML, /Tutup Rekening \(Biaya Rp 50 rb\)/);
   assert.match(rootEl.innerHTML, /Lunasi Dipercepat \(Penalti 2,0%\)/);
