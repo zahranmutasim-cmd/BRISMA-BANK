@@ -561,18 +561,105 @@ body {
 /* Virtual Debit Card Showcase */
 .vcard-figure {
   margin: 0;
+  padding: var(--space-sm);
   border-radius: var(--radius-button);
-  overflow: hidden;
   background: var(--color-paper-2);
   border: var(--rule-hair) solid var(--color-rule);
 }
 
-.vcard-figure img {
+.brisma-card {
+  position: relative;
+  aspect-ratio: 1.586 / 1;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  object-position: 50% 50%;
-  display: block;
+  padding: var(--space-md);
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 82% 18%, oklch(42% 0.14 12 / 0.55), transparent 52%),
+    linear-gradient(135deg, #350612 0%, #6b1226 48%, #410917 100%);
+  border: 1px solid oklch(76% 0.105 82 / 0.55);
+  box-shadow:
+    inset 0 1px 0 oklch(92% 0.06 82 / 0.35),
+    0 12px 24px -12px oklch(14% 0.06 12 / 0.45);
+  color: #f6ede0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.brisma-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.brisma-card__brand {
+  font-family: var(--font-outlier);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  color: #e6c687;
+  text-transform: uppercase;
+}
+
+.brisma-card__type {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #e6c687;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.brisma-card__chip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.brisma-card__number {
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: #fbf5eb;
+  text-shadow: 0 1px 1px oklch(10% 0.04 12 / 0.45);
+}
+
+.brisma-card__bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.brisma-card__meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brisma-card__meta--right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.brisma-card__label {
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(86% 0.04 82 / 0.8);
+}
+
+.brisma-card__val {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #fbf5eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Charts */

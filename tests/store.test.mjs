@@ -411,6 +411,10 @@ test('app.js boots cleanly via classic script globals and completes opening + pa
   assert.ok(handlers.tellerConfirm, 'teller confirm handler attached');
   handlers.tellerConfirm();
   assert.match(rootEl.innerHTML, /Total Saldo Simpanan/);
+  assert.match(rootEl.innerHTML, /class="brisma-card"/);
+  assert.match(rootEl.innerHTML, /class="brisma-card__number">4829 7700 4410 2026</);
+  assert.match(rootEl.innerHTML, /RINA KUSUMA/);
+  assert.match(rootEl.innerHTML, /11\/30/);
   assert.match(rootEl.innerHTML, /id="app-toast"/);
   assert.match(rootEl.innerHTML, /Rekening Berhasil Dibuka/);
 

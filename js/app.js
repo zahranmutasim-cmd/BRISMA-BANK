@@ -519,7 +519,34 @@ function renderRingkasan(st) {
           <button type="button" class="app-btn" data-goto="rekening">${renderIcon('plus', 16)} Kelola</button>
         </div>
         <figure class="vcard-figure">
-          <img src="./assets/kartu-brisma-prioritas.webp" width="1280" height="720" alt="Kartu Debit BRISMA Prioritas warna burgundy dengan chip dan tepi emas">
+          <div class="brisma-card" role="img" aria-label="Kartu Debit BRISMA Prioritas milik ${escapeHTML(st.customer.fullName)}">
+            <div class="brisma-card__top">
+              <span class="brisma-card__brand">BRISMA PRIORITAS</span>
+              <span class="brisma-card__type">DEBIT</span>
+            </div>
+            <div class="brisma-card__chip-row" aria-hidden="true">
+              <svg width="38" height="28" viewBox="0 0 38 28" fill="none">
+                <rect x="0.75" y="0.75" width="36.5" height="26.5" rx="4.5" fill="#d9b56c" stroke="#f0d79c" stroke-width="1.2"/>
+                <path d="M12 1v26M26 1v26M1 10h11M26 10h11M1 18h11M26 18h11M12 14h14" stroke="#7d5c24" stroke-width="1"/>
+              </svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e6c687" stroke-width="1.8" stroke-linecap="round">
+                <path d="M6.5 8.5a5.5 5.5 0 0 1 0 7"/>
+                <path d="M10 6a9 9 0 0 1 0 12"/>
+                <path d="M13.5 3.5a12.5 12.5 0 0 1 0 17"/>
+              </svg>
+            </div>
+            <div class="brisma-card__number">${escapeHTML(st.hideBalances ? '•••• •••• •••• ' + st.customer.cardNumber.slice(-4) : st.customer.cardNumber)}</div>
+            <div class="brisma-card__bottom">
+              <div class="brisma-card__meta">
+                <span class="brisma-card__label">Pemegang Kartu</span>
+                <span class="brisma-card__val">${escapeHTML(st.customer.fullName.toUpperCase())}</span>
+              </div>
+              <div class="brisma-card__meta brisma-card__meta--right">
+                <span class="brisma-card__label">Berlaku Hingga</span>
+                <span class="brisma-card__val">${escapeHTML(st.customer.cardExpiry)}</span>
+              </div>
+            </div>
+          </div>
         </figure>
         <dl class="summary-dl" style="margin-top: var(--space-md);">
           <div class="summary-row">
