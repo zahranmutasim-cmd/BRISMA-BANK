@@ -144,7 +144,7 @@ function renderGate() {
   const pending = st.pendingOpening;
   const d = ui.gateDraft || {};
   const dc = d.customer || {};
-  const prodVal = d.initialProduct === 'BRISGO' ? 'BRISGO' : 'BRISKO';
+  const prodVal = d.initialProduct || '';
   const giroVal = d.giroType === 'usaha' ? 'usaha' : 'perorangan';
 
   const productLabel = pending
@@ -197,23 +197,24 @@ function renderGate() {
           <div class="form-row-2">
             <div class="field">
               <label for="reg-name">Nama lengkap</label>
-              <input id="reg-name" name="fullName" type="text" autocomplete="name" required value="${escapeHTML(dc.fullName || 'Rina Kusuma')}">
+              <input id="reg-name" name="fullName" type="text" autocomplete="name" placeholder="Contoh: Budi Santoso" required value="${escapeHTML(dc.fullName || '')}">
             </div>
             <div class="field">
               <label for="reg-alias">Nama alias / panggilan</label>
-              <input id="reg-alias" name="aliasName" type="text" autocomplete="nickname" required value="${escapeHTML(dc.aliasName || 'Rina')}">
+              <input id="reg-alias" name="aliasName" type="text" autocomplete="nickname" placeholder="Contoh: Budi" required value="${escapeHTML(dc.aliasName || '')}">
             </div>
           </div>
 
           <div class="form-row-2">
             <div class="field">
               <label for="reg-nik">NIK / No. Identitas (16 digit)</label>
-              <input id="reg-nik" name="nik" type="text" inputmode="numeric" maxlength="16" required value="${escapeHTML(dc.nik || '3174095208950004')}">
+              <input id="reg-nik" name="nik" type="text" inputmode="numeric" maxlength="16" placeholder="16 digit angka NIK e-KTP" required value="${escapeHTML(dc.nik || '')}">
             </div>
             <div class="field">
               <label for="reg-gender">Jenis kelamin</label>
               <select id="reg-gender" name="gender" required>
-                <option value="Perempuan" ${(dc.gender || 'Perempuan') === 'Perempuan' ? 'selected' : ''}>Perempuan</option>
+                <option value="" ${!dc.gender ? 'selected' : ''}>Pilih jenis kelamin</option>
+                <option value="Perempuan" ${dc.gender === 'Perempuan' ? 'selected' : ''}>Perempuan</option>
                 <option value="Laki-laki" ${dc.gender === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option>
               </select>
             </div>
@@ -222,11 +223,11 @@ function renderGate() {
           <div class="form-row-2">
             <div class="field">
               <label for="reg-bplace">Tempat lahir</label>
-              <input id="reg-bplace" name="birthPlace" type="text" required value="${escapeHTML(dc.birthPlace || 'Palembang')}">
+              <input id="reg-bplace" name="birthPlace" type="text" placeholder="Contoh: Palembang" required value="${escapeHTML(dc.birthPlace || '')}">
             </div>
             <div class="field">
               <label for="reg-bdate">Tanggal lahir</label>
-              <input id="reg-bdate" name="birthDate" type="date" autocomplete="bday" required value="${escapeHTML(dc.birthDate || '1995-08-12')}">
+              <input id="reg-bdate" name="birthDate" type="date" autocomplete="bday" required value="${escapeHTML(dc.birthDate || '')}">
             </div>
           </div>
         </fieldset>
@@ -237,7 +238,8 @@ function renderGate() {
             <div class="field">
               <label for="reg-marital">Status perkawinan</label>
               <select id="reg-marital" name="maritalStatus" required>
-                <option value="Belum Kawin" ${(dc.maritalStatus || 'Belum Kawin') === 'Belum Kawin' ? 'selected' : ''}>Belum Kawin</option>
+                <option value="" ${!dc.maritalStatus ? 'selected' : ''}>Pilih status perkawinan</option>
+                <option value="Belum Kawin" ${dc.maritalStatus === 'Belum Kawin' ? 'selected' : ''}>Belum Kawin</option>
                 <option value="Kawin" ${dc.maritalStatus === 'Kawin' ? 'selected' : ''}>Kawin</option>
                 <option value="Cerai Hidup" ${dc.maritalStatus === 'Cerai Hidup' ? 'selected' : ''}>Cerai Hidup</option>
                 <option value="Cerai Mati" ${dc.maritalStatus === 'Cerai Mati' ? 'selected' : ''}>Cerai Mati</option>
@@ -246,7 +248,8 @@ function renderGate() {
             <div class="field">
               <label for="reg-religion">Agama</label>
               <select id="reg-religion" name="religion" required>
-                <option value="Islam" ${(dc.religion || 'Islam') === 'Islam' ? 'selected' : ''}>Islam</option>
+                <option value="" ${!dc.religion ? 'selected' : ''}>Pilih agama</option>
+                <option value="Islam" ${dc.religion === 'Islam' ? 'selected' : ''}>Islam</option>
                 <option value="Kristen Protestan" ${dc.religion === 'Kristen Protestan' ? 'selected' : ''}>Kristen Protestan</option>
                 <option value="Katolik" ${dc.religion === 'Katolik' ? 'selected' : ''}>Katolik</option>
                 <option value="Hindu" ${dc.religion === 'Hindu' ? 'selected' : ''}>Hindu</option>
@@ -260,18 +263,20 @@ function renderGate() {
             <div class="field">
               <label for="reg-citizenship">Kewarganegaraan</label>
               <select id="reg-citizenship" name="citizenship" required>
-                <option value="WNI" ${(dc.citizenship || 'WNI') === 'WNI' ? 'selected' : ''}>WNI (Warga Negara Indonesia)</option>
+                <option value="" ${!dc.citizenship ? 'selected' : ''}>Pilih kewarganegaraan</option>
+                <option value="WNI" ${dc.citizenship === 'WNI' ? 'selected' : ''}>WNI (Warga Negara Indonesia)</option>
                 <option value="WNA" ${dc.citizenship === 'WNA' ? 'selected' : ''}>WNA (Warga Negara Asing)</option>
               </select>
             </div>
             <div class="field">
               <label for="reg-edu">Pendidikan terakhir</label>
               <select id="reg-edu" name="education" required>
+                <option value="" ${!dc.education ? 'selected' : ''}>Pilih pendidikan terakhir</option>
                 <option value="SD" ${dc.education === 'SD' ? 'selected' : ''}>SD</option>
                 <option value="SMP" ${dc.education === 'SMP' ? 'selected' : ''}>SMP</option>
                 <option value="SMA/SMK" ${dc.education === 'SMA/SMK' ? 'selected' : ''}>SMA / SMK</option>
                 <option value="D3" ${dc.education === 'D3' ? 'selected' : ''}>D3</option>
-                <option value="S1" ${(dc.education || 'S1') === 'S1' ? 'selected' : ''}>S1</option>
+                <option value="S1" ${dc.education === 'S1' ? 'selected' : ''}>S1</option>
                 <option value="S2" ${dc.education === 'S2' ? 'selected' : ''}>S2</option>
                 <option value="S3" ${dc.education === 'S3' ? 'selected' : ''}>S3</option>
               </select>
@@ -280,7 +285,7 @@ function renderGate() {
 
           <div class="field">
             <label for="reg-mother">Nama ibu kandung</label>
-            <input id="reg-mother" name="motherName" type="text" required value="${escapeHTML(dc.motherName || 'Siti Hartati')}">
+            <input id="reg-mother" name="motherName" type="text" placeholder="Nama lengkap ibu kandung" required value="${escapeHTML(dc.motherName || '')}">
           </div>
         </fieldset>
 
@@ -288,24 +293,24 @@ function renderGate() {
           <legend>3. Alamat, Kontak &amp; Pekerjaan</legend>
           <div class="field">
             <label for="reg-address">Alamat tempat tinggal</label>
-            <textarea id="reg-address" name="address" rows="2" autocomplete="street-address" required>${escapeHTML(dc.address || 'Jl. Jenderal Sudirman No. 45, Ilir Timur I, Palembang')}</textarea>
+            <textarea id="reg-address" name="address" rows="2" autocomplete="street-address" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan, Kota" required>${escapeHTML(dc.address || '')}</textarea>
           </div>
 
           <div class="form-row-2">
             <div class="field">
               <label for="reg-phone">No. HP aktif</label>
-              <input id="reg-phone" name="phone" type="tel" autocomplete="tel" required value="${escapeHTML(dc.phone || '0812-3456-7890')}">
+              <input id="reg-phone" name="phone" type="tel" autocomplete="tel" placeholder="Contoh: 081234567890" required value="${escapeHTML(dc.phone || '')}">
             </div>
             <div class="field">
               <label for="reg-email">Email</label>
-              <input id="reg-email" name="email" type="email" autocomplete="email" required value="${escapeHTML(dc.email || 'rina.kusuma@example.com')}">
+              <input id="reg-email" name="email" type="email" autocomplete="email" placeholder="Contoh: nama@email.com" required value="${escapeHTML(dc.email || '')}">
             </div>
           </div>
 
           <div class="form-row-2">
             <div class="field">
               <label for="reg-occupation">Pekerjaan</label>
-              <input id="reg-occupation" name="occupation" type="text" required value="${escapeHTML(dc.occupation || 'Karyawan Swasta')}">
+              <input id="reg-occupation" name="occupation" type="text" placeholder="Contoh: Karyawan Swasta / Wiraswasta" required value="${escapeHTML(dc.occupation || '')}">
             </div>
             <div class="field">
               <label for="reg-npwp">NPWP <span class="field-opt">(Opsional)</span></label>
@@ -319,15 +324,16 @@ function renderGate() {
           <div class="form-row-2">
             <div class="field">
               <label for="reg-prod">Produk pembuka</label>
-              <select id="reg-prod" name="initialProduct">
+              <select id="reg-prod" name="initialProduct" required>
+                <option value="" ${!prodVal ? 'selected' : ''}>Pilih produk pembuka</option>
                 <option value="BRISKO" ${prodVal === 'BRISKO' ? 'selected' : ''}>Tabungan BRISKO (min. Rp 100 rb)</option>
                 <option value="BRISGO" ${prodVal === 'BRISGO' ? 'selected' : ''}>Giro BRISGO (min. Rp 500 rb)</option>
               </select>
             </div>
             <div class="field">
               <label for="reg-amt">Setoran awal tunai di Teller (Rp)</label>
-              <input id="reg-amt" name="initialDeposit" type="text" inputmode="numeric" autocomplete="off" data-money-input value="${escapeHTML(formatDigitsID(d.initialDeposit || 5000000))}" required>
-              <span class="field-help money-terbilang" id="reg-amt-help" aria-live="polite">${escapeHTML(toTerbilangIDR(d.initialDeposit || 5000000))}</span>
+              <input id="reg-amt" name="initialDeposit" type="text" inputmode="numeric" autocomplete="off" data-money-input placeholder="Contoh: 5.000.000" value="${escapeHTML(d.initialDeposit ? formatDigitsID(d.initialDeposit) : '')}" required>
+              <span class="field-help money-terbilang" id="reg-amt-help" aria-live="polite">${escapeHTML(d.initialDeposit ? toTerbilangIDR(d.initialDeposit) : 'Masukkan nominal dalam rupiah')}</span>
             </div>
           </div>
 
@@ -750,8 +756,8 @@ function renderRekening(st) {
 
           <div class="field">
             <label for="open-amt" id="open-amt-label">Nominal pembukaan (Rp)</label>
-            <input id="open-amt" name="initialAmount" type="text" inputmode="numeric" autocomplete="off" data-money-input value="5.000.000" required>
-            <span class="field-help money-terbilang" id="open-amt-help" aria-live="polite">Lima juta rupiah</span>
+            <input id="open-amt" name="initialAmount" type="text" inputmode="numeric" autocomplete="off" data-money-input placeholder="Contoh: 5.000.000" value="" required>
+            <span class="field-help money-terbilang" id="open-amt-help" aria-live="polite">Masukkan nominal dalam rupiah</span>
           </div>
 
           <div class="field" id="open-tenor-field" hidden>
@@ -1835,7 +1841,7 @@ function bindRekeningView(st) {
     const cCfg = BRISKET_CONFIG[cKind];
     if (p === 'BRISKET') {
       const curAmt = parseMoney(amtIn.value);
-      if (curAmt < cCfg.min || curAmt > cCfg.max) {
+      if (curAmt > 0 && (curAmt < cCfg.min || curAmt > cCfg.max)) {
         setMoneyInputValue(amtIn, amtHelp, cKind === 'produktif' ? 50_000_000 : 25_000_000);
       }
     }

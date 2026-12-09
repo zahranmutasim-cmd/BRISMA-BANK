@@ -388,6 +388,10 @@ test('app.js boots cleanly via classic script globals and completes opening + pa
   ctx.globalThis = ctx;
   vm.runInContext(appSrc, ctx);
   assert.match(rootEl.innerHTML, /Formulir Pembukaan Rekening Bank/);
+  assert.doesNotMatch(rootEl.innerHTML, /value="Rina Kusuma"/);
+  assert.doesNotMatch(rootEl.innerHTML, /value="3174095208950004"/);
+  assert.doesNotMatch(rootEl.innerHTML, /value="5\.000\.000"/);
+  assert.match(rootEl.innerHTML, /<option value="" selected>Pilih produk pembuka<\/option>/);
   assert.match(rootEl.innerHTML, /<legend>4\. Produk Pembuka &amp; Setoran Awal<\/legend>/);
   assert.doesNotMatch(rootEl.innerHTML, /\(via Teller Cabang\)/i);
   assert.doesNotMatch(rootEl.innerHTML, /btn-demo-login/);
@@ -1313,6 +1317,9 @@ test('BrismaMoney formats Indonesian thousand separators, parses values, and ren
   }
   for (const id of ['in-bal-help', 'in-dep-help', 'in-giro-help', 'in-loan-help']) {
     assert.ok(produkHtml.includes(id), `Missing terbilang helper ${id} in produk.html`);
+  }
+  for (const id of ['in-bal', 'in-days', 'in-dep', 'in-giro', 'in-loan']) {
+    assert.match(produkHtml, new RegExp(`id="${id}"[^>]*value=""`), `Calculator input ${id} should start empty`);
   }
 });
 

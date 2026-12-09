@@ -512,8 +512,8 @@
         calcMount.innerHTML = `
           <div class="field-group">
             <label for="in-bal">Saldo tabungan (Rp)</label>
-            <input id="in-bal" type="text" inputmode="numeric" autocomplete="off" data-money-input value="160.000.000">
-            <span class="money-terbilang" id="in-bal-help" aria-live="polite">Seratus enam puluh juta rupiah</span>
+            <input id="in-bal" type="text" inputmode="numeric" autocomplete="off" data-money-input placeholder="Contoh: 10.000.000" value="">
+            <span class="money-terbilang" id="in-bal-help" aria-live="polite">Masukkan nominal dalam rupiah</span>
             <div class="calc-presets">
               <button type="button" data-v="50000000">Rp 50 jt</button>
               <button type="button" data-v="160000000">Rp 160 jt</button>
@@ -521,7 +521,7 @@
           </div>
           <div class="field-group">
             <label for="in-days">Durasi simpan (hari)</label>
-            <input id="in-days" type="number" min="1" max="365" value="30">
+            <input id="in-days" type="number" min="1" max="365" placeholder="Contoh: 30" value="">
           </div>
           <dl id="calc-out" class="calc-results"></dl>
           <div id="calc-breakdown" class="calc-breakdown"></div>
@@ -533,7 +533,20 @@
         const brk = document.getElementById('calc-breakdown');
         const update = () => {
           const b = parseMoney(bal.value);
-          const d = Math.min(365, Math.max(1, Number(days.value) || 1));
+          const rawDays = Number(days.value);
+          if (b <= 0 || !(rawDays >= 1)) {
+            out.innerHTML = `
+              <div class="calc-row"><dt>Suku bunga aktif</dt><dd>-</dd></div>
+              <div class="calc-row"><dt>Bunga kotor hari ke-1</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row"><dt>Bunga kotor</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row"><dt>Pajak PPh 20%</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row"><dt>Bunga bersih</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row calc-row--total"><dt>Estimasi saldo akhir</dt><dd>${fmt(0)}</dd></div>
+            `;
+            renderBreakdown(brk, ['Masukkan saldo tabungan dan durasi simpan (hari) untuk melihat rincian perhitungan.']);
+            return;
+          }
+          const d = Math.min(365, Math.max(1, rawDays));
           const r = b < 150000000 ? 0.025 : 0.035;
           let cur = b;
           for (let i = 0; i < d; i++) cur += cur * (r / 365);
@@ -570,8 +583,8 @@
         calcMount.innerHTML = `
           <div class="field-group">
             <label for="in-dep">Nominal deposito (min. Rp 1.000.000)</label>
-            <input id="in-dep" type="text" inputmode="numeric" autocomplete="off" data-money-input value="25.000.000">
-            <span class="money-terbilang" id="in-dep-help" aria-live="polite">Dua puluh lima juta rupiah</span>
+            <input id="in-dep" type="text" inputmode="numeric" autocomplete="off" data-money-input placeholder="Min. 1.000.000" value="">
+            <span class="money-terbilang" id="in-dep-help" aria-live="polite">Masukkan nominal dalam rupiah</span>
           </div>
           <div class="field-group">
             <label for="in-tenor">Jangka waktu</label>
@@ -592,9 +605,23 @@
         const brk = document.getElementById('calc-breakdown');
         const rates = { 3: 0.055, 6: 0.06, 9: 0.065, 12: 0.07 };
         const update = () => {
-          const a = Math.max(1000000, parseMoney(dep.value) || 1000000);
+          const rawDep = parseMoney(dep.value);
           const m = Number(ten.value);
           const r = rates[m];
+          if (rawDep <= 0) {
+            out.innerHTML = `
+              <div class="calc-row"><dt>Suku bunga</dt><dd>${(r * 100).toFixed(1)}% p.a</dd></div>
+              <div class="calc-row"><dt>Biaya meterai bilyet</dt><dd>${fmt(10000)}</dd></div>
+              <div class="calc-row"><dt>Total debit pembukaan</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row"><dt>Bunga kotor</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row"><dt>Pajak PPh 20%</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row"><dt>Bunga bersih</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row calc-row--total"><dt>Total terima bersih</dt><dd>${fmt(0)}</dd></div>
+            `;
+            renderBreakdown(brk, ['Masukkan nominal deposito minimal Rp 1.000.000 untuk melihat rincian perhitungan.']);
+            return;
+          }
+          const a = Math.max(1000000, rawDep);
           const gross = a * r * (m / 12);
           const tax = a > 7500000 ? gross * 0.2 : 0;
           const netInterest = gross - tax;
@@ -632,8 +659,8 @@
           </div>
           <div class="field-group">
             <label for="in-giro">Saldo rata-rata bulanan (Rp)</label>
-            <input id="in-giro" type="text" inputmode="numeric" autocomplete="off" data-money-input value="25.000.000">
-            <span class="money-terbilang" id="in-giro-help" aria-live="polite">Dua puluh lima juta rupiah</span>
+            <input id="in-giro" type="text" inputmode="numeric" autocomplete="off" data-money-input placeholder="Contoh: 10.000.000" value="">
+            <span class="money-terbilang" id="in-giro-help" aria-live="polite">Masukkan nominal dalam rupiah</span>
           </div>
           <dl id="calc-out" class="calc-results"></dl>
           <div id="calc-breakdown" class="calc-breakdown"></div>
@@ -650,6 +677,19 @@
           const minKeep = isOrg ? 500000 : 1500000;
           const rate = isOrg ? 0.0075 : 0.0125;
           const admin = isOrg ? 25000 : 35000;
+          if (b <= 0) {
+            out.innerHTML = `
+              <div class="calc-row"><dt>Setoran awal minimal</dt><dd>${fmt(init)}</dd></div>
+              <div class="calc-row"><dt>Saldo minimum wajib</dt><dd>${fmt(minKeep)}</dd></div>
+              <div class="calc-row"><dt>Jasa giro</dt><dd>${(rate * 100).toFixed(2)}% p.a</dd></div>
+              <div class="calc-row"><dt>Biaya admin bulanan</dt><dd>${fmt(admin)}</dd></div>
+              <div class="calc-row"><dt>Jasa giro kotor / bulan</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row"><dt>Pajak PPh 20%</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row calc-row--total"><dt>Jasa giro bersih / bulan</dt><dd>${fmt(0)}</dd></div>
+            `;
+            renderBreakdown(brk, ['Masukkan perkiraan saldo rata-rata bulanan untuk melihat rincian jasa giro dan penalti.']);
+            return;
+          }
           const jasaKotor = b >= 5000000 ? b * (rate / 12) : 0;
           const tax = b > 7500000 && jasaKotor > 0 ? jasaKotor * 0.2 : 0;
           const jasaBersih = jasaKotor - tax;
@@ -683,8 +723,8 @@
         calcMount.innerHTML = `
           <div class="field-group">
             <label for="in-loan">Plafon pinjaman (${fmt(cfg.minLoan)} s.d. ${fmt(cfg.maxLoan)})</label>
-            <input id="in-loan" type="text" inputmode="numeric" autocomplete="off" data-money-input value="${formatDigitsID(cfg.defaultLoan)}">
-            <span class="money-terbilang" id="in-loan-help" aria-live="polite">${toTerbilangIDR(cfg.defaultLoan)}</span>
+            <input id="in-loan" type="text" inputmode="numeric" autocomplete="off" data-money-input placeholder="Contoh: ${formatDigitsID(cfg.defaultLoan)}" value="">
+            <span class="money-terbilang" id="in-loan-help" aria-live="polite">Masukkan nominal dalam rupiah</span>
           </div>
           <div class="field-group">
             <label for="in-ltenor">Tenor cicilan</label>
@@ -699,8 +739,21 @@
         const out = document.getElementById('calc-out');
         const brk = document.getElementById('calc-breakdown');
         const update = () => {
-          const a = Math.min(cfg.maxLoan, Math.max(cfg.minLoan, parseMoney(ln.value) || cfg.minLoan));
+          const rawLoan = parseMoney(ln.value);
           const m = Number(lt.value);
+          if (rawLoan <= 0) {
+            out.innerHTML = `
+              <div class="calc-row"><dt>Suku bunga flat</dt><dd>${(cfg.rateMonthly * 100).toFixed(2)}% per bulan</dd></div>
+              <div class="calc-row"><dt>Pokok per bulan</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row"><dt>Bunga flat per bulan</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row"><dt>Provisi (${(cfg.provisiRate * 100).toFixed(2)}%) &amp; admin</dt><dd>${fmt(cfg.adminFee)}</dd></div>
+              <div class="calc-row"><dt>Dana cair bersih</dt><dd>${fmt(0)}</dd></div>
+              <div class="calc-row calc-row--total"><dt>Angsuran per bulan</dt><dd>${fmt(0)}</dd></div>
+            `;
+            renderBreakdown(brk, ['Masukkan plafon pinjaman untuk melihat rincian cicilan dan dana cair bersih.']);
+            return;
+          }
+          const a = Math.min(cfg.maxLoan, Math.max(cfg.minLoan, rawLoan));
           const pokokBln = a / m;
           const bungaBln = a * cfg.rateMonthly;
           const cicilan = pokokBln + bungaBln;
