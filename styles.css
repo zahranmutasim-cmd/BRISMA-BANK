@@ -1062,32 +1062,141 @@ html {
   }
 }
 
+@media (max-width: 44rem) {
+  .nav-bar {
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    min-height: 56px;
+    padding-block: var(--space-xs);
+  }
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .wordmark {
+    font-size: var(--text-md);
+  }
+  .nav-app-link {
+    order: 2;
+  }
+  .nav-bar nav {
+    order: 3;
+    width: 100%;
+    border-top: var(--rule-hair) solid var(--color-field-rule);
+    padding-top: var(--space-3xs);
+  }
+  .hero-stage {
+    padding-top: calc(var(--space-3xl) + var(--space-2xl));
+  }
+  .detail-banner {
+    padding-top: calc(var(--space-3xl) + var(--space-2xl));
+    padding-bottom: var(--space-xl);
+  }
+}
+
 @media (max-width: 40rem) {
   .nav-links {
-    gap: var(--space-md);
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
+  .nav-links a {
+    min-height: 40px;
+    font-size: var(--text-xs);
   }
   .rate-dock {
     margin-top: var(--space-md);
   }
-  .rate-strip,
+  .rate-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .rate-cell,
+  .rate-cell:nth-child(1),
+  .rate-cell:nth-child(2),
+  .rate-cell:last-child {
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-card);
+    background: var(--color-paper);
+    padding: var(--space-md);
+    gap: var(--space-xs);
+    box-shadow: var(--shadow-card);
+  }
+  .rate-cell__name {
+    font-size: var(--text-sm);
+  }
+  .rate-cell__val {
+    font-size: var(--text-md);
+  }
+  .rate-cell__note {
+    font-size: var(--text-xs);
+    line-height: 1.4;
+  }
   .figures-grid,
   .detail-metrics {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rate-cell,
   .figure-item {
     border-right: 0;
     border-left: 0;
     padding-inline: 0;
     padding-block: var(--space-md);
-    border-bottom: var(--rule-hair) solid var(--color-rule);
+    border-bottom: var(--rule-hair) solid var(--color-field-rule);
   }
-  .figure-item {
-    border-bottom-color: var(--color-field-rule);
-  }
-  .rate-cell:last-child,
   .figure-item:last-child {
     border-bottom: 0;
+  }
+  .section-head {
+    margin-bottom: var(--space-lg);
+  }
+  .seg {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    gap: var(--space-2xs);
+  }
+  .seg button {
+    flex: 1 1 auto;
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-button);
+    background: var(--color-paper);
+  }
+  .product-card__body {
+    padding: var(--space-lg) var(--space-md);
+  }
+  .product-card__spec {
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+  }
+  .product-card__action {
+    width: 100%;
+  }
+  .detail-switcher {
+    gap: var(--space-xs);
+  }
+  .prod-tab {
+    flex: 1 1 calc(50% - var(--space-xs));
+    justify-content: center;
+    padding: 0 var(--space-sm);
+    font-size: var(--text-sm);
+  }
+  .detail-metric {
+    padding-inline: 0;
+  }
+  .spec-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .calc-well {
+    padding: var(--space-lg) var(--space-md);
+  }
+  .calc-row {
+    flex-wrap: wrap;
+    gap: var(--space-xs);
   }
   .bank-table thead {
     display: none;
@@ -1105,8 +1214,9 @@ html {
   }
   .bank-table td {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--space-md);
+    gap: var(--space-sm);
     padding: var(--space-2xs) 0;
     border-bottom: 0;
     white-space: normal;
@@ -1116,5 +1226,18 @@ html {
     font-size: var(--text-sm);
     font-weight: 500;
     color: var(--color-ink-2);
+  }
+}
+
+@media (max-width: 30rem) {
+  .fact-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2xs);
+  }
+  .hero-actions {
+    gap: var(--space-sm);
+  }
+  .hero-actions .btn {
+    width: 100%;
   }
 }

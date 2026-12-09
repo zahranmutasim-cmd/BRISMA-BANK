@@ -40,6 +40,7 @@ const VIEWS = [
 
 const ui = {
   view: getInitialView(),
+  mobileNavOpen: false,
   feedback: null,
   toast: null,
   toastSeq: 0,
@@ -73,6 +74,7 @@ function getInitialView() {
 
 function setView(nextView) {
   ui.view = VIEWS.some((v) => v.id === nextView) ? nextView : 'ringkasan';
+  ui.mobileNavOpen = false;
   ui.feedback = null;
   ui.transferReceipt = null;
   const url = new URL(location.href);
@@ -1417,11 +1419,17 @@ function renderWorkspace() {
 
   root.innerHTML = `
     <div class="app-shell" id="app-shell">
-      <aside class="app-sidebar" aria-label="Menu aplikasi nasabah">
-        <a class="sidebar-brand" href="./app.html">
-          ${brandLogoSVG()}
-          <span class="wordmark">BRISMA App</span>
-        </a>
+      <button type="button" id="mobile-nav-backdrop" class="app-backdrop${ui.mobileNavOpen ? ' is-open' : ''}" aria-label="Tutup menu navigasi" tabindex="-1"></button>
+      <aside id="app-sidebar" class="app-sidebar${ui.mobileNavOpen ? ' is-open' : ''}" aria-label="Menu aplikasi nasabah">
+        <div class="sidebar-head">
+          <a class="sidebar-brand" href="./app.html">
+            ${brandLogoSVG()}
+            <span class="wordmark">BRISMA App</span>
+          </a>
+          <button type="button" id="btn-nav-close" class="sidebar-close" aria-label="Tutup menu">
+            ${renderIcon('x', 18)}
+          </button>
+        </div>
 
         <div class="sidebar-profile">
           <div class="avatar-initials">${escapeHTML(getInitials(st.customer.fullName))}</div>
@@ -1458,9 +1466,14 @@ function renderWorkspace() {
 
       <div class="app-main">
         <header class="app-topbar">
-          <div class="topbar-title">
-            <h1>${activeNav.label}</h1>
-            <div class="topbar-meta">Tanggal simulasi ${escapeHTML(formatDateID(st.simDate))} (Hari ke-${st.dayCount})</div>
+          <div class="topbar-left">
+            <button type="button" id="btn-nav-toggle" class="app-btn app-btn--icon mobile-menu-btn" aria-label="Buka menu navigasi" aria-expanded="${ui.mobileNavOpen ? 'true' : 'false'}" aria-controls="app-sidebar">
+              ${renderIcon('menu', 18)}
+            </button>
+            <div class="topbar-title">
+              <h1>${activeNav.label}</h1>
+              <div class="topbar-meta">Tanggal simulasi ${escapeHTML(formatDateID(st.simDate))} (Hari ke-${st.dayCount})</div>
+            </div>
           </div>
 
           <div class="topbar-actions">
@@ -1541,6 +1554,39 @@ function bindWorkspaceEvents(st) {
     });
   }
 
+  const navToggleBtn = document.getElementById('btn-nav-toggle');
+  const navCloseBtn = document.getElementById('btn-nav-close');
+  const navBackdrop = document.getElementById('mobile-nav-backdrop');
+  const navSidebar = document.getElementById('app-sidebar');
+  const appShellEl = document.getElementById('app-shell');
+
+  const setMobileNav = (open) => {
+    ui.mobileNavOpen = Boolean(open);
+    if (navSidebar) {
+      if (ui.mobileNavOpen) navSidebar.classList.add('is-open');
+      else navSidebar.classList.remove('is-open');
+    }
+    if (navBackdrop) {
+      if (ui.mobileNavOpen) navBackdrop.classList.add('is-open');
+      else navBackdrop.classList.remove('is-open');
+    }
+    if (navToggleBtn) {
+      navToggleBtn.setAttribute('aria-expanded', ui.mobileNavOpen ? 'true' : 'false');
+    }
+  };
+
+  if (navToggleBtn) navToggleBtn.addEventListener('click', () => setMobileNav(!ui.mobileNavOpen));
+  if (navCloseBtn) navCloseBtn.addEventListener('click', () => setMobileNav(false));
+  if (navBackdrop) navBackdrop.addEventListener('click', () => setMobileNav(false));
+  if (appShellEl) {
+    appShellEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && ui.mobileNavOpen) {
+        setMobileNav(false);
+        if (navToggleBtn) navToggleBtn.focus();
+      }
+    });
+  }
+
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => setView(btn.dataset.nav));
   });
@@ -1549,6 +1595,7 @@ function bindWorkspaceEvents(st) {
   });
 
   document.getElementById('btn-logout').addEventListener('click', () => {
+    ui.mobileNavOpen = false;
     ui.toastSeq += 1;
     ui.toast = null;
     ui.transferReceipt = null;

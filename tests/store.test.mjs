@@ -11,7 +11,7 @@ const REQUIRED_ICONS = [
   'receipt', 'history', 'globe', 'logout', 'calendar', 'reset',
   'search', 'plus', 'eye', 'eyeOff', 'card', 'qr', 'bank',
   'pln', 'wifi', 'pdam', 'phone', 'topup', 'education', 'tv', 'check', 'clock', 'alert',
-  'chevronLeft', 'chevronRight', 'x'
+  'chevronLeft', 'chevronRight', 'menu', 'x'
 ];
 
 test('icons registry contains every required Lucide-style SVG icon with consistent stroke', () => {
@@ -1314,4 +1314,101 @@ test('BrismaMoney formats Indonesian thousand separators, parses values, and ren
   for (const id of ['in-bal-help', 'in-dep-help', 'in-giro-help', 'in-loan-help']) {
     assert.ok(produkHtml.includes(id), `Missing terbilang helper ${id} in produk.html`);
   }
+});
+
+test('mobile responsiveness hides gate marketing panel below 48rem and wires slide-over drawer navigation', () => {
+  const appCss = readFileSync(new URL('../app.css', import.meta.url), 'utf8');
+  const stylesCss = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const appSrc = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+
+  assert.match(appCss, /@media \(max-width: 56rem\)/);
+  assert.match(appCss, /\.gate-brand h1,\s*\.gate-brand p,\s*\.gate-points\s*\{\s*display: none;/);
+  assert.match(stylesCss, /@media \(max-width: 44rem\)/);
+  assert.match(stylesCss, /\.nav-bar nav\s*\{[\s\S]*order: 3;[\s\S]*width: 100%;/);
+  assert.match(stylesCss, /@media \(max-width: 40rem\)[\s\S]*\.rate-strip\s*\{[\s\S]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[\s\S]*gap: var\(--space-sm\);/);
+
+  const rootEl = { innerHTML: '' };
+  const makeCls = () => {
+    const set = new Set();
+    return {
+      add: (c) => set.add(c),
+      remove: (c) => set.delete(c),
+      has: (c) => set.has(c)
+    };
+  };
+  const baseEl = () => ({
+    innerHTML: '',
+    textContent: '',
+    value: '',
+    hidden: false,
+    disabled: false,
+    classList: makeCls(),
+    attrs: {},
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector: () => baseEl(),
+    querySelectorAll: () => [],
+    setAttribute(k, v) { this.attrs[k] = v; },
+    removeAttribute(k) { delete this.attrs[k]; },
+    hasAttribute(k) { return k in this.attrs; },
+    focus() {}
+  });
+  const handlers = {};
+  const toggleBtn = { ...baseEl(), id: 'btn-nav-toggle', addEventListener: (ev, fn) => { if (ev === 'click') handlers.toggle = fn; } };
+  const closeBtn = { ...baseEl(), id: 'btn-nav-close', addEventListener: (ev, fn) => { if (ev === 'click') handlers.close = fn; } };
+  const sidebarEl = { ...baseEl(), id: 'app-sidebar' };
+  const backdropEl = { ...baseEl(), id: 'mobile-nav-backdrop', addEventListener: (ev, fn) => { if (ev === 'click') handlers.backdrop = fn; } };
+  const navSetorBtn = { ...baseEl(), dataset: { nav: 'setor' }, addEventListener: (ev, fn) => { if (ev === 'click') handlers.navSetor = fn; } };
+  const dummyEl = baseEl();
+
+  const fakeDoc = {
+    getElementById: (id) => (
+      id === 'app-root' ? rootEl
+        : id === 'btn-nav-toggle' ? toggleBtn
+          : id === 'btn-nav-close' ? closeBtn
+            : id === 'app-sidebar' ? sidebarEl
+              : id === 'mobile-nav-backdrop' ? backdropEl
+                : dummyEl
+    ),
+    querySelectorAll: (sel) => (sel === '[data-nav]' ? [navSetorBtn] : []),
+    querySelector: () => dummyEl
+  };
+
+  const mem = createMemoryStorage();
+  const ctx = vm.createContext({
+    BrismaIcons: require('../js/icons.js'),
+    BrismaMoney: require('../js/money.js'),
+    BrismaStore: require('../js/store.js'),
+    BrismaCharts: require('../js/charts.js'),
+    window: { localStorage: mem },
+    location: { search: '?view=ringkasan', href: 'file:///C:/WEBSITE/brisma-bank/app.html?view=ringkasan' },
+    history: { replaceState() {} },
+    document: fakeDoc,
+    URL,
+    URLSearchParams,
+    setTimeout: () => 0,
+    structuredClone
+  });
+  ctx.globalThis = ctx;
+  vm.runInContext(readFileSync(new URL('../js/store.js', import.meta.url), 'utf8') + '; BrismaStore.createStore(window.localStorage).loginDemo();', ctx);
+  vm.runInContext(appSrc, ctx);
+
+  assert.match(rootEl.innerHTML, /id="btn-nav-toggle"/);
+  assert.match(rootEl.innerHTML, /id="btn-nav-close"/);
+  assert.match(rootEl.innerHTML, /id="mobile-nav-backdrop"/);
+
+  handlers.toggle();
+  assert.equal(sidebarEl.classList.has('is-open'), true);
+  assert.equal(backdropEl.classList.has('is-open'), true);
+  assert.equal(toggleBtn.attrs['aria-expanded'], 'true');
+
+  handlers.backdrop();
+  assert.equal(sidebarEl.classList.has('is-open'), false);
+  assert.equal(backdropEl.classList.has('is-open'), false);
+  assert.equal(toggleBtn.attrs['aria-expanded'], 'false');
+
+  handlers.toggle();
+  handlers.navSetor();
+  assert.match(rootEl.innerHTML, /Setor Dana \/ Menabung/);
+  assert.doesNotMatch(rootEl.innerHTML, /id="app-sidebar" class="app-sidebar is-open"/);
 });
